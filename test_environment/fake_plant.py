@@ -63,8 +63,8 @@ class FakePlant:
     hysteresis so it does not chatter around the target.
     """
 
-    HEAT_RATE = 0.005  # degrees per second while heating
-    LOSS_RATE = 0.0002  # fraction of the indoor/outdoor gap per second
+    HEAT_RATE = 0.001  # degrees per second while heating
+    LOSS_RATE = 0.0001  # fraction of the indoor/outdoor gap per second
 
     def __init__(
         self,

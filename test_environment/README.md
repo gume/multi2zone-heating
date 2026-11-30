@@ -37,6 +37,14 @@ external simulator: room temperatures, requests, actuators, gates and feedback
 contacts.  It is used by `tests/test_closed_loop.py` to drive the real
 coordinator through Home Assistant service calls and back into the plant.
 
+For a quick look at the engine without Home Assistant:
+
+```bash
+python3 scripts/simulate.py --rooms 3 --steps 12
+```
+
+The script prints temperature, demand and boiler state for each simulated step.
+
 ## Status
 
 The external simulator is still blocked on its description and token access.

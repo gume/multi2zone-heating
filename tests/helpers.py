@@ -70,9 +70,10 @@ def make_circuit(**overrides: Any) -> CircuitConfig:
 
 
 def make_room(**overrides: Any) -> RoomConfig:
+    room_id = overrides.pop("room_id", None)
     values = {
-        "id": "r1",
-        "name": "Living room",
+        "id": room_id or "r1",
+        "name": "Living room" if room_id is None else room_id.replace("_", " "),
         "circuit_id": "c1",
         "request_entity_id": "climate.living_room",
         "request_kind": RequestSourceKind.CLIMATE,
@@ -84,10 +85,11 @@ def make_room(**overrides: Any) -> RoomConfig:
 
 
 def make_gate(**overrides: Any) -> GateConfig:
+    gate_id = overrides.pop("gate_id", None)
     values = {
-        "id": "g1",
-        "name": "Gate 1",
-        "entity_id": "switch.gate_1",
+        "id": gate_id or "g1",
+        "name": "Gate 1" if gate_id is None else gate_id.replace("_", " "),
+        "entity_id": f"switch.{gate_id}" if gate_id else "switch.gate_1",
         "command_timeout": 5.0,
     }
     values.update(overrides)
