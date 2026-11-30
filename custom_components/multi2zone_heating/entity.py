@@ -15,8 +15,8 @@ def parent_device_id(coordinator: Multi2ZoneCoordinator) -> str | None:
     from homeassistant.helpers import device_registry as dr
 
     registry = dr.async_get(coordinator.hass)
-    device = registry.async_get_device(
-        identifiers={(DOMAIN, coordinator.entry.entry_id)}
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, coordinator.entry.entry_id), coordinator.entry.entry_id
     )
     return device.id if device is not None else None
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -72,6 +73,7 @@ class RoomStateSensor(RoomEntity, SensorEntity):
 
 class RoomReasonSensor(RoomEntity, SensorEntity):
     _attr_icon = "mdi:text-box-search"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator, room_id):
         super().__init__(coordinator, room_id, "reason", "Reason")
@@ -192,6 +194,7 @@ class BoilerStateSensor(Multi2ZoneEntity, SensorEntity):
 
 class BoilerInhibitReasonSensor(Multi2ZoneEntity, SensorEntity):
     _attr_icon = "mdi:information-outline"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator):
         super().__init__(coordinator, "boiler_inhibit_reason", "Boiler inhibit reason")
@@ -207,6 +210,7 @@ class BoilerInhibitReasonSensor(Multi2ZoneEntity, SensorEntity):
 
 class ParityReasonsSensor(Multi2ZoneEntity, SensorEntity):
     _attr_icon = "mdi:scale-unbalanced"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator):
         super().__init__(coordinator, "parity_reasons", "Parity reasons")
@@ -240,6 +244,7 @@ class ParityReasonsSensor(Multi2ZoneEntity, SensorEntity):
 
 class ExternalCircuitsSensor(Multi2ZoneEntity, SensorEntity):
     _attr_icon = "mdi:transmission-tower"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator):
         super().__init__(coordinator, "external_circuits", "External circuits")
