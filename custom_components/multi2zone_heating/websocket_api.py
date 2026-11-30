@@ -26,6 +26,12 @@ def _system_payload(hass: HomeAssistant, entry_id: str, coordinator) -> dict:
     def eid(platform: str, unique_id: str) -> str | None:
         return _entity_id(registry, platform, unique_id)
 
+    def state_of(entity_id: str | None) -> str | None:
+        if not entity_id:
+            return None
+        state = hass.states.get(entity_id)
+        return state.state if state is not None else None
+
     rooms = []
     for room in config.rooms:
         room_decision = decision.rooms.get(room.id) if decision else None
@@ -57,6 +63,7 @@ def _system_payload(hass: HomeAssistant, entry_id: str, coordinator) -> dict:
                         "id": gate.id,
                         "name": gate.name,
                         "entity_id": gate.entity_id,
+                        "on": state_of(gate.entity_id) in ("on", "open"),
                     }
                     for gate in room.gates
                 ],
