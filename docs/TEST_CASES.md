@@ -10,10 +10,10 @@ Status legend:
 All automated tests run with:
 
 ```bash
-uv run --python 3.12 --with pytest --with pytest-homeassistant-custom-component pytest
+uv run --python 3.14 --with pytest --with pytest-homeassistant-custom-component pytest
 ```
 
-There are 28 pure-engine tests and 17 in-process Home Assistant tests.
+There are 28 pure-engine tests and 18 in-process Home Assistant tests.
 
 ## Aggregation
 

@@ -31,6 +31,11 @@ reads states, runs the engine and applies commands.
 - External pump-overrun support with pump feedback.
 - Lovelace card in a separate repository.
 
+## Requirements
+
+- Home Assistant 2026.10 or newer (Python 3.14).
+- VTherm 10.6.1 or newer if you use the `vtherm_inhibition` switch.
+
 ## Installation (HACS)
 
 1. Add this repository as a custom repository in HACS (category: Integration).
@@ -180,7 +185,7 @@ It reads the `multi2zone_heating/system` websocket command and subscribes to
 ## Development
 
 ```bash
-uv run --python 3.12 --with pytest --with pytest-homeassistant-custom-component pytest
+uv run --python 3.14 --with pytest --with pytest-homeassistant-custom-component pytest
 ```
 
 The pure engine tests need no Home Assistant installation.  See

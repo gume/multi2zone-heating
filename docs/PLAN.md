@@ -244,7 +244,7 @@ The HA demo scene is a configuration of the simulator, not a second simulator.
 | M0 | Repos, folders, README, license, CI. | Done |
 | M1 | Pure model + engine + truth-table tests. | Done (28 tests) |
 | M2 | HA coordinator, config flow, entities, services, websocket API. | Done; runtime-tested in-process |
-| M3 | In-process HA test harness and integration tests. | Done (17 tests) |
+| M3 | In-process HA test harness and integration tests. | Done (18 tests) |
 | M4 | Simulator adapter and demo scene. | Blocked on simulator description |
 | M5 | Card: topology, room/circuit/boiler state, parity badges. | Scaffold built; browser test pending |
 | M6 | Docs, test-run records, handover, first release. | Docs done; release pending |

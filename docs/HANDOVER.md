@@ -7,7 +7,7 @@
   - `gume/multi2zone-heating-card` — Lovelace card.
 - Pure control model and engine implemented.
 - 28 pure engine tests pass.
-- 17 in-process Home Assistant tests pass:
+- 18 in-process Home Assistant tests pass:
   - config flow and options flow, including validation errors,
   - coordinator command application, feedback mismatch, keep-alive,
     automation disable, services, diagnostics and websocket payload.
@@ -63,12 +63,12 @@ test_environment/
 
 ```bash
 cd /home/gume/Work/multi2zone-heating
-uv run --python 3.12 --with pytest --with pytest-homeassistant-custom-component pytest
-python3.12 -m compileall -q custom_components tests
+uv run --python 3.14 --with pytest --with pytest-homeassistant-custom-component pytest
+python3.14 -m compileall -q custom_components tests
 ```
 
 The HA tests run in-process with `pytest-homeassistant-custom-component`
-(Home Assistant 2025.1.4).  Docker and a remote HA instance are not required for
+(Home Assistant 2026.10.4).  Docker and a remote HA instance are not required for
 these tests; they are still required for the simulator E2E lab.
 
 ## What is tested
