@@ -120,14 +120,21 @@ events.
 
 ## VTherm wiring
 
-- Create a `switch` helper per room (or use the integration's inhibition
-  switch) as the inhibition source of `vtherm_inhibition`.
-- Add `switch.<room>_inhibition` to the VTherm inhibition configuration.
-- Disable VTherm's own central-boiler feature when this integration owns the
-  boiler.
+The integration owns the room inhibition decision.  VTherm only reads it.
 
-The integration also supports the optional `vtherm_api` backend in the room
-configuration; the switch backend is the default.
+- Each room exposes `switch.<room>_inhibition`.  The switch is **on** when the
+  room must be inhibited (disabled, manual, request unavailable, circuit or
+  boiler fault, no delivery).
+- In the VTherm configuration enable the `vtherm_inhibition` entity and select
+  that switch as its inhibition source, with "source on = inhibited".
+- Disable VTherm's own central-boiler feature when this integration owns the
+  boiler, so two components never command the same boiler.
+- Leave VTherm's own valve control off for VTherm builds where this integration
+  manages the heat gates; the gates are intentionally invisible to VTherm.
+
+The switch backend requires VTherm 10.6.1 or newer.  The optional `vtherm_api`
+backend in the room configuration is reserved for a future release; the switch
+backend is the default.
 
 ## Entities
 

@@ -101,7 +101,6 @@ these tests; they are still required for the simulator E2E lab.
 - Simulator adapter and remote HA E2E.
 - Health recovery timing beyond the immediate fault/recovery path.
 - Boiler feedback mismatch and keep-alive target variants.
-- Deleting a circuit that still has rooms.
 - Migration, intentionally deferred until 1.0.
 
 ## Known gaps / next work
@@ -116,11 +115,11 @@ these tests; they are still required for the simulator E2E lab.
    - Adapter contract is drafted in `test_environment/`.
    - Add a demo scene configuration in HA once the API is known.
 
-3. **Card** — scaffold done, polish pending
+3. **Card** — working, browser testing pending
    - Lit + Vite build, websocket payload, event subscription, topology,
-     room/circuit/boiler state, parity badges, external circuits and room
-     toggles are implemented.
-   - Richer card editor and browser testing are next.
+     room/circuit/boiler state, parity badges, per-gate state, external
+     circuits, room toggles and the visual editor are implemented.
+   - Browser rendering and a system picker in the editor are next.
 
 4. **VTherm** — wiring documented, runtime pending
    - `vtherm_inhibition` switch wiring is documented in the README.
@@ -132,15 +131,16 @@ these tests; they are still required for the simulator E2E lab.
    - Circuit feedback mismatch is tested.
    - Recovery-time tests and boiler feedback mismatch are still open.
 
-6. **Config flow polish** — mostly done
-   - Managed/external boiler and circuit validation added.
+6. **Config flow polish** — done
+   - Managed/external boiler and circuit validation.
    - Rooms are restricted to managed circuits.
-   - Prevent deleting a circuit that still has rooms, or offer reassignment.
-   - Add `data_description` translations.
+   - Deleting a circuit with rooms is refused with the blocking room names.
+   - Field help (`data_description`) for every form.
 
-7. **Release**
-   - Tag `v0.1.0`.
-   - Add HACS validation.
+7. **Release** — ongoing
+   - Tagged releases: `v0.1.0` … `v0.1.3`.
+   - Card releases: `v0.1.0`, `v0.1.1`.
+   - Add HACS validation once the default-branch integration list is ready.
    - Freeze schema only at 1.0; add migrations then.
 
 ## Design decisions to preserve
