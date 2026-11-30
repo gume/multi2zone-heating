@@ -4,8 +4,25 @@ from __future__ import annotations
 
 import pytest
 
+try:
+    import pytest_homeassistant_custom_component  # noqa: F401
+except ImportError:  # pragma: no cover - pure-engine-only environment
+    pytest_plugins: tuple[str, ...] = ()
 
-pytest_plugins = "pytest_homeassistant_custom_component"
+    @pytest.fixture(autouse=True)
+    def auto_enable_custom_integrations():
+        """No-op when the Home Assistant test plugin is unavailable."""
+
+        yield
+
+else:
+    pytest_plugins = ("pytest_homeassistant_custom_component",)
+
+    @pytest.fixture(autouse=True)
+    def auto_enable_custom_integrations(enable_custom_integrations):
+        """Make the local custom component visible to Home Assistant tests."""
+
+        yield
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -23,10 +40,3 @@ def pytest_configure(config: pytest.Config) -> None:
         pycares._shutdown_manager.start()
     except Exception:  # pragma: no cover - best effort, optional dependency
         pass
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Make the local custom component visible to Home Assistant tests."""
-
-    yield
