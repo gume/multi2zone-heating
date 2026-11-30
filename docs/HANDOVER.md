@@ -103,6 +103,22 @@ these tests; they are still required for the simulator E2E lab.
 - Boiler feedback mismatch and keep-alive target variants.
 - Migration, intentionally deferred until 1.0.
 
+## Stop point
+
+Development paused here while waiting for the simulator server and remote Home
+Assistant.  Both repositories are committed and pushed:
+
+- integration `main` = `f36aa5e`, CI green, latest release `v0.1.3`.
+- card `main` = `7ea963c`, build green, latest release `v0.1.1`.
+
+Resume plan when the server is reachable:
+
+1. Get the simulator base URL, token, entity naming and scenario schema.
+2. Implement the HTTP adapter behind the `test_environment/` contract and point
+   the fake plant's interface at it (`advance`, faults, `sync`).
+3. Load the demo scene on the remote HA and run TC-66…TC-75.
+4. Then browser-test the card and wire VTherm against the real instance.
+
 ## Known gaps / next work
 
 1. **HA runtime test harness** — done
