@@ -5,8 +5,20 @@ from __future__ import annotations
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, VERSION
 from .coordinator import Multi2ZoneCoordinator
+
+
+def parent_device_id(coordinator: Multi2ZoneCoordinator) -> str | None:
+    """Return the registry id of the system device, if it exists."""
+
+    from homeassistant.helpers import device_registry as dr
+
+    registry = dr.async_get(coordinator.hass)
+    device = registry.async_get_device(
+        identifiers={(DOMAIN, coordinator.entry.entry_id)}
+    )
+    return device.id if device is not None else None
 
 
 class Multi2ZoneEntity(CoordinatorEntity[Multi2ZoneCoordinator]):
@@ -27,7 +39,7 @@ class Multi2ZoneEntity(CoordinatorEntity[Multi2ZoneCoordinator]):
             name=self.coordinator.config.name,
             manufacturer="Multi2Zone",
             model="Heating coordinator",
-            sw_version="0.1.0",
+            sw_version=VERSION,
         )
 
     @property
@@ -63,7 +75,11 @@ class RoomEntity(Multi2ZoneEntity):
             name=self.room.name,
             manufacturer="Multi2Zone",
             model="Heated room",
-            via_device=(DOMAIN, self.coordinator.entry.entry_id),
+            **(
+                {"via_device_id": parent_id}
+                if (parent_id := parent_device_id(self.coordinator))
+                else {}
+            ),
         )
 
 
@@ -97,7 +113,11 @@ class CircuitEntity(Multi2ZoneEntity):
             name=self.circuit.name,
             manufacturer="Multi2Zone",
             model="Heating circuit",
-            via_device=(DOMAIN, self.coordinator.entry.entry_id),
+            **(
+                {"via_device_id": parent_id}
+                if (parent_id := parent_device_id(self.coordinator))
+                else {}
+            ),
         )
 
 
@@ -134,5 +154,9 @@ class ExternalCircuitEntity(Multi2ZoneEntity):
             name=self.circuit.name,
             manufacturer="Multi2Zone",
             model="External circuit (read-only)",
-            via_device=(DOMAIN, self.coordinator.entry.entry_id),
+            **(
+                {"via_device_id": parent_id}
+                if (parent_id := parent_device_id(self.coordinator))
+                else {}
+            ),
         )

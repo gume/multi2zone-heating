@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .const import DOMAIN, PLATFORMS
+from .const import DOMAIN, PLATFORMS, VERSION
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -30,6 +30,8 @@ async def async_setup(hass: "HomeAssistant", config: dict) -> bool:
 async def async_setup_entry(hass: "HomeAssistant", entry: "ConfigEntry") -> bool:
     """Set up a Multi2Zone system from a config entry."""
 
+    from homeassistant.helpers import device_registry as dr
+
     from .coordinator import Multi2ZoneCoordinator
     from .services import async_register_services
     from .websocket_api import async_register_websocket_api
@@ -40,6 +42,17 @@ async def async_setup_entry(hass: "HomeAssistant", entry: "ConfigEntry") -> bool
     coordinator = Multi2ZoneCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     await coordinator.async_start()
+
+    # Create the system device before the platforms so child devices can use
+    # its registry id as ``via_device_id``.
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=coordinator.config.name,
+        manufacturer="Multi2Zone",
+        model="Heating coordinator",
+        sw_version=VERSION,
+    )
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

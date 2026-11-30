@@ -6,11 +6,12 @@
   - `gume/multi2zone-heating` — integration.
   - `gume/multi2zone-heating-card` — Lovelace card.
 - Pure control model and engine implemented.
-- 28 pure engine tests pass.
-- 18 in-process Home Assistant tests pass:
+- 32 pure tests pass (engine and fake plant).
+- 20 in-process Home Assistant tests pass:
   - config flow and options flow, including validation errors,
   - coordinator command application, feedback mismatch, keep-alive,
-    automation disable, services, diagnostics and websocket payload.
+    automation disable, services, diagnostics and websocket payload,
+  - closed loop against the in-process fake plant.
 - Home Assistant integration implemented:
   - config flow and options flow,
   - coordinator with state listeners, command application, health tracking,
@@ -49,6 +50,8 @@ tests/
   test_engine_sequencing.py
   test_config_flow.py  config/options flow runtime
   test_coordinator.py  coordinator, entities, services, diagnostics, websocket
+  test_fake_plant.py   in-process plant unit tests
+  test_closed_loop.py  plant -> HA -> coordinator -> plant
 docs/
   PLAN.md              design and milestones
   ARCHITECTURE.md      layers, data flow, health and ownership

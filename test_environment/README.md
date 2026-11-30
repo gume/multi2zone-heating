@@ -30,7 +30,16 @@ The adapter must expose, or map to Home Assistant:
 Planned: 3 circuits, 5–6 rooms, one managed boiler, one external circuit, mixed
 managed gates, realistic outdoor profile and accelerated time.
 
+## In-process fake plant
+
+`fake_plant.py` implements the observable part of the contract without the
+external simulator: room temperatures, requests, actuators, gates and feedback
+contacts.  It is used by `tests/test_closed_loop.py` to drive the real
+coordinator through Home Assistant service calls and back into the plant.
+
 ## Status
 
-Blocked on the simulator description and token access.  No Docker in the
-current shell, so the E2E lab cannot start here yet.
+The external simulator is still blocked on its description and token access.
+The in-process fake plant lets the demand/actuator loop be tested now; the HTTP
+adapter will be added when the simulator API is known.  No Docker in the current
+shell, so the remote E2E lab cannot start here yet.
