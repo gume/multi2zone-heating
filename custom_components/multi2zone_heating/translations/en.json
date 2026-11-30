@@ -1,0 +1,152 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Create a Multi2Zone heating system",
+        "description": "Give the system a name. After creation, add the boiler, circuits and rooms in the options.",
+        "data": {
+          "system_name": "System name"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "A system with this name already exists."
+    }
+  },
+  "options": {
+    "error": {
+      "managed_boiler_requires_switch": "A managed boiler needs a switch entity.",
+      "external_boiler_requires_state": "An external boiler needs a feedback or switch entity.",
+      "managed_circuit_requires_switch": "A managed circuit needs a switch entity.",
+      "external_circuit_requires_state": "An external circuit needs a state or switch entity."
+    },
+    "abort": {
+      "no_managed_circuits": "Add a managed circuit before adding a room."
+    },
+    "step": {
+      "init": {
+        "title": "Multi2Zone configuration",
+        "menu_options": {
+          "boiler": "Boiler",
+          "circuits": "Circuits",
+          "rooms": "Rooms",
+          "timings": "Timings",
+          "keep_alive": "Keep-alive",
+          "done": "Save and close"
+        }
+      },
+      "boiler": {
+        "title": "Boiler",
+        "description": "Managed: the integration drives the boiler. External: only read the boiler state and feedback.",
+        "data": {
+          "name": "Name",
+          "mode": "Mode",
+          "switch_entity_id": "Boiler switch",
+          "feedback_entity_id": "Feedback (optional)",
+          "fault_entity_id": "Fault contact (optional)",
+          "ready_entity_id": "Ready contact (optional)",
+          "min_on_seconds": "Minimum on time (s)",
+          "min_off_seconds": "Minimum off time (s)",
+          "off_delay_seconds": "Off delay (s)",
+          "response_timeout_seconds": "Response timeout (s)"
+        }
+      },
+      "circuits": {
+        "title": "Circuits",
+        "data": {
+          "choice": "Action"
+        }
+      },
+      "circuit_form": {
+        "title": "Circuit",
+        "description": "Managed circuits are driven by the integration. External circuits are display-only and never affect demand.",
+        "data": {
+          "name": "Name",
+          "mode": "Mode",
+          "switch_entity_id": "Switch (managed)",
+          "state_entity_id": "State entity (external)",
+          "feedback_entity_id": "Pump / flow feedback (optional)",
+          "fault_entity_id": "Fault contact (optional)",
+          "ready_entity_id": "Ready contact (optional)",
+          "overrun_mode": "Overrun mode",
+          "overrun_seconds": "Managed overrun (s)",
+          "external_overrun_timeout": "External overrun timeout (s)",
+          "preheat_seconds": "Preheat (s)"
+        }
+      },
+      "rooms": {
+        "title": "Rooms",
+        "data": {
+          "choice": "Action"
+        }
+      },
+      "room_form": {
+        "title": "Room",
+        "description": "The request entity is usually a VTherm or generic thermostat. Gates are optional heat blockers managed by this integration.",
+        "data": {
+          "name": "Name",
+          "circuit_id": "Circuit",
+          "request_entity_id": "Thermostat / request entity",
+          "request_kind": "Request source kind",
+          "request_attribute": "Request attribute (optional)",
+          "request_threshold": "Request threshold",
+          "request_invert": "Invert request",
+          "delivery_timeout": "Delivery timeout (s)",
+          "enabled_by_default": "Enabled by default",
+          "inhibit_backend": "Inhibition backend"
+        }
+      },
+      "gates": {
+        "title": "Gates",
+        "data": {
+          "choice": "Action"
+        }
+      },
+      "gate_form": {
+        "title": "Heat gate",
+        "description": "A gate is an actuator that blocks heat into the room. It is not exposed to VTherm.",
+        "data": {
+          "name": "Name",
+          "switch_entity_id": "Gate entity",
+          "feedback_entity_id": "Feedback (optional)",
+          "gate_command_timeout": "Command timeout (s)"
+        }
+      },
+      "timings": {
+        "title": "Timings",
+        "data": {
+          "demand_debounce": "Demand debounce (s)",
+          "demand_hold": "Demand hold (s)",
+          "gate_command_timeout": "Gate command timeout (s)",
+          "command_timeout": "Command timeout (s)",
+          "retry_count": "Command retries",
+          "recovery_time": "Health recovery time (s)",
+          "reconcile_interval": "Reconcile interval (s)"
+        }
+      },
+      "keep_alive": {
+        "title": "Keep-alive",
+        "description": "Periodically re-asserts turn-on commands. It never sends turn-off and never touches external circuits.",
+        "data": {
+          "keep_alive_enabled": "Enabled",
+          "keep_alive_interval": "Interval (s)",
+          "keep_alive_targets": "Targets"
+        }
+      }
+    }
+  },
+  "services": {
+    "reconcile": {
+      "name": "Reconcile now",
+      "description": "Re-read the inputs and re-assert the desired commands immediately."
+    },
+    "reset_health": {
+      "name": "Reset health",
+      "description": "Clear latched health faults for a device or for the whole system."
+    },
+    "set_manual_inhibit": {
+      "name": "Set manual inhibition",
+      "description": "Set or clear the manual inhibition of a room."
+    }
+  }
+}

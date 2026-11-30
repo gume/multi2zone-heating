@@ -1,0 +1,14 @@
+{
+  "domain": "multi2zone_heating",
+  "name": "Multi2Zone Heating",
+  "codeowners": ["@gume"],
+  "config_flow": true,
+  "documentation": "https://github.com/gume/multi2zone-heating",
+  "issue_tracker": "https://github.com/gume/multi2zone-heating/issues",
+  "requirements": [],
+  "dependencies": [],
+  "after_dependencies": ["versatile_thermostat"],
+  "iot_class": "local_polling",
+  "integration_type": "hub",
+  "version": "0.1.0"
+}

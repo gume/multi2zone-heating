@@ -1,0 +1,19 @@
+[project]
+name = "multi2zone-heating"
+version = "0.1.0"
+description = "Multi-circuit, multi-room heating coordinator for Home Assistant"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+test = [
+  "pytest>=8.0",
+  "pytest-homeassistant-custom-component>=0.13",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
