@@ -7,7 +7,7 @@
   - `gume/multi2zone-heating-card` — Lovelace card.
 - Pure control model and engine implemented.
 - 32 pure tests pass (engine and fake plant).
-- 20 in-process Home Assistant tests pass:
+- 24 in-process Home Assistant tests pass:
   - config flow and options flow, including validation errors,
   - coordinator command application, feedback mismatch, keep-alive,
     automation disable, services, diagnostics and websocket payload,
