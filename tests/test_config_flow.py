@@ -224,3 +224,61 @@ async def test_options_flow_rejects_room_without_managed_circuit(hass):
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "no_managed_circuits"
+
+
+async def test_options_flow_blocks_deleting_circuit_with_rooms(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={"system_name": "Home"},
+        options={
+            "boiler": {"name": "Boiler", "mode": "managed"},
+            "circuits": [
+                {
+                    "id": "circuit_1",
+                    "name": "Circuit 1",
+                    "mode": "managed",
+                    "switch_entity_id": "switch.circuit_1",
+                }
+            ],
+            "rooms": [
+                {
+                    "id": "living",
+                    "name": "Living room",
+                    "circuit_id": "circuit_1",
+                    "request_entity_id": "climate.living",
+                    "request_kind": "climate",
+                }
+            ],
+        },
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "circuits"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"choice": "delete:circuit_1"}
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "circuits"
+    assert result["errors"] == {"base": "circuit_in_use"}
+    assert result["description_placeholders"] == {"rooms": "Living room"}
+    assert entry.options["circuits"][0]["id"] == "circuit_1"
+
+    # Once the room is removed the circuit can be deleted.
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "rooms": []}
+    )
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "circuits"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"choice": "delete:circuit_1"}
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "circuits"
+    assert result["errors"] == {}

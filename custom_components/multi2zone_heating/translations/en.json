@@ -18,7 +18,8 @@
       "managed_boiler_requires_switch": "A managed boiler needs a switch entity.",
       "external_boiler_requires_state": "An external boiler needs a feedback or switch entity.",
       "managed_circuit_requires_switch": "A managed circuit needs a switch entity.",
-      "external_circuit_requires_state": "An external circuit needs a state or switch entity."
+      "external_circuit_requires_state": "An external circuit needs a state or switch entity.",
+      "circuit_in_use": "This circuit still has rooms: {rooms}. Move or remove them first."
     },
     "abort": {
       "no_managed_circuits": "Add a managed circuit before adding a room."
@@ -49,10 +50,21 @@
           "min_off_seconds": "Minimum off time (s)",
           "off_delay_seconds": "Off delay (s)",
           "response_timeout_seconds": "Response timeout (s)"
+        },
+        "data_description": {
+          "mode": "Managed means this integration drives the boiler. External means another component drives it and the integration only reads feedback.",
+          "switch_entity_id": "Required in managed mode; the switch this integration turns on and off.",
+          "feedback_entity_id": "Optional contact that reports the boiler is actually running.",
+          "fault_entity_id": "Optional contact that reports a boiler fault.",
+          "ready_entity_id": "Optional contact that reports the boiler is ready to run.",
+          "min_on_seconds": "Minimum run time before the boiler may be switched off.",
+          "min_off_seconds": "Minimum rest time before the boiler may be switched on again.",
+          "off_delay_seconds": "How long demand must stay absent before switching the boiler off."
         }
       },
       "circuits": {
         "title": "Circuits",
+        "description": "Delete a circuit only after moving or removing its rooms.",
         "data": {
           "choice": "Action"
         }
@@ -72,6 +84,14 @@
           "overrun_seconds": "Managed overrun (s)",
           "external_overrun_timeout": "External overrun timeout (s)",
           "preheat_seconds": "Preheat (s)"
+        },
+        "data_description": {
+          "switch_entity_id": "Managed circuits need a switch the integration can drive.",
+          "state_entity_id": "External circuits are display-only; point at a binary sensor or switch that shows whether they run.",
+          "feedback_entity_id": "Optional pump or flow contact used to detect a circuit that does not respond.",
+          "overrun_mode": "Managed: keep the circuit on for the overrun time. External: watch the external pump feedback. None: no overrun.",
+          "external_overrun_timeout": "Stop waiting for external pump feedback after this many seconds.",
+          "preheat_seconds": "Open the circuit this long before the boiler starts."
         }
       },
       "rooms": {
@@ -94,6 +114,15 @@
           "delivery_timeout": "Delivery timeout (s)",
           "enabled_by_default": "Enabled by default",
           "inhibit_backend": "Inhibition backend"
+        },
+        "data_description": {
+          "circuit_id": "Only managed circuits can carry rooms.",
+          "request_entity_id": "The thermostat, switch or sensor that asks for heat in this room.",
+          "request_attribute": "Read this attribute instead of the state; leave empty to use the entity state.",
+          "request_threshold": "Numeric request sources count as on above this value.",
+          "request_invert": "Treat an off state as a request for heat.",
+          "delivery_timeout": "How long a request may go without heat before the room is inhibited.",
+          "inhibit_backend": "Switch: expose an inhibition switch for VTherm. VTherm API: call VTherm directly (future)."
         }
       },
       "gates": {
@@ -110,6 +139,11 @@
           "switch_entity_id": "Gate entity",
           "feedback_entity_id": "Feedback (optional)",
           "gate_command_timeout": "Command timeout (s)"
+        },
+        "data_description": {
+          "switch_entity_id": "Switch, input boolean or valve that opens or closes the heat path.",
+          "feedback_entity_id": "Optional contact used to detect a gate that does not reach the commanded position.",
+          "gate_command_timeout": "How long to wait for the gate to confirm a command."
         }
       },
       "timings": {
@@ -122,6 +156,14 @@
           "retry_count": "Command retries",
           "recovery_time": "Health recovery time (s)",
           "reconcile_interval": "Reconcile interval (s)"
+        },
+        "data_description": {
+          "demand_debounce": "Ignore requests shorter than this.",
+          "demand_hold": "Keep demand after the request drops for this long.",
+          "command_timeout": "Wait this long for a switch to acknowledge a command.",
+          "retry_count": "How many times to retry a command that was not acknowledged.",
+          "recovery_time": "How long a device must behave before a latched fault clears.",
+          "reconcile_interval": "How often the coordinator re-reads inputs when nothing changes."
         }
       },
       "keep_alive": {
@@ -131,6 +173,10 @@
           "keep_alive_enabled": "Enabled",
           "keep_alive_interval": "Interval (s)",
           "keep_alive_targets": "Targets"
+        },
+        "data_description": {
+          "keep_alive_interval": "How often to re-send turn-on.",
+          "keep_alive_targets": "Circuits: managed circuit switches only. Circuits and boiler: also the boiler. All managed: circuits, boiler and gates."
         }
       }
     }

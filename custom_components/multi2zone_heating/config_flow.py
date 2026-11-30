@@ -177,6 +177,7 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
         self._selected_room: dict[str, Any] | None = None
         self._selected_gate: dict[str, Any] | None = None
         self._room_for_gate: dict[str, Any] | None = None
+        self._blocked_circuit_rooms: list[str] = []
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
         if not self._options:
@@ -271,6 +272,9 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
     # ------------------------------------------------------------------
     async def async_step_circuits(self, user_input: dict[str, Any] | None = None):
         circuits = self._options.get(CONF_CIRCUITS, [])
+        errors: dict[str, str] = {}
+        self._blocked_circuit_rooms = []
+
         if user_input is not None:
             choice = user_input["choice"]
             if choice == "add":
@@ -286,10 +290,19 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
                 self._selected_circuit = target
                 return await self.async_step_circuit_form()
             if action == "delete":
-                self._options[CONF_CIRCUITS] = [
-                    c for c in circuits if c.get(CONF_ID) != circuit_id
+                in_use = [
+                    room.get(CONF_NAME, room.get(CONF_ID))
+                    for room in self._options.get(CONF_ROOMS, [])
+                    if room.get(CONF_CIRCUIT) == circuit_id
                 ]
-                return await self.async_step_circuits()
+                if in_use:
+                    errors["base"] = "circuit_in_use"
+                    self._blocked_circuit_rooms = in_use
+                else:
+                    self._options[CONF_CIRCUITS] = [
+                        c for c in circuits if c.get(CONF_ID) != circuit_id
+                    ]
+                    return await self.async_step_circuits()
 
         options = [{"value": "add", "label": "Add a circuit"}]
         for circuit in circuits:
@@ -302,7 +315,12 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
             )
         options.append({"value": "back", "label": "Back"})
         return self.async_show_form(
-            step_id="circuits", data_schema=_choice_schema(options)
+            step_id="circuits",
+            data_schema=_choice_schema(options),
+            errors=errors,
+            description_placeholders={
+                "rooms": ", ".join(self._blocked_circuit_rooms)
+            },
         )
 
     async def async_step_circuit_form(self, user_input: dict[str, Any] | None = None):
