@@ -2,8 +2,8 @@
 
 Status legend:
 
-- **A** — automated in this repository (pure engine tests).
-- **H** — planned in-process Home Assistant test.
+- **A** — automated in this repository (pure engine, plant or in-process Home Assistant tests).
+- **H** — planned, not yet automated.
 - **S** — simulator / end-to-end test.
 - **M** — manual dashboard check.
 
@@ -143,4 +143,4 @@ There are 32 pure tests (engine and fake plant) and 24 in-process Home Assistant
 | TC-72 | External circuit switched by simulator. | Boiler unaffected by Multi2Zone. | S |
 | TC-73 | External boiler mode. | Multi2Zone reads boiler; no command. | S |
 | TC-74 | Keep-alive against a slow device. | Turn-on re-sent; no turn-off. | S |
-| TC-75 | Restart Home Assistant. | Config reloads; latches reset; no migration needed pre-1.0. | S |
+| TC-75 | Restart Home Assistant. | Config reloads; latches reset; no migration needed pre-1.0. | A |
