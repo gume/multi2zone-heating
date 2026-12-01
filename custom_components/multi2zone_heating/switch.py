@@ -105,6 +105,22 @@ class RoomHeatRequestSwitch(RoomEntity, SwitchEntity):
     def is_on(self) -> bool:
         return self.coordinator.heat_request.get(self.room_id, False)
 
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Say whether this switch is the demand source or only an actuator.
+
+        A room with an external request entity never reads this switch, so
+        toggling it does nothing.  Leaving that unwritten invites the reader to
+        think the room is not asking for heat while it is.
+        """
+
+        room = self.coordinator.config.rooms_by_id.get(self.room_id)
+        source = room.request_entity_id if room else None
+        return {
+            "used_as_request_source": source is None,
+            "request_source": source or self.entity_id,
+        }
+
     async def async_turn_on(self, **kwargs) -> None:
         self.coordinator.set_room_heat_request(self.room_id, True)
         self.async_write_ha_state()

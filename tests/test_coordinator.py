@@ -702,3 +702,29 @@ async def test_unknown_feedback_poisons_the_boiler_and_says_so(hass, caplog):
         for record in caplog.records
         if record.levelno >= logging.WARNING
     )
+
+
+async def test_heat_request_switch_says_whether_it_is_used(hass):
+    """With a request entity the switch is an actuator nobody reads."""
+
+    hass.states.async_set(
+        "climate.living",
+        "heat",
+        {"power_percent": 100, "current_temperature": 18, "temperature": 21},
+    )
+    hass.states.async_set("switch.boiler", "on")
+    hass.states.async_set("switch.circuit_1", "on")
+    hass.states.async_set("switch.gate_1", "on")
+
+    entry, coordinator = await _setup_entry(hass)
+
+    switch = next(
+        state
+        for state in hass.states.async_all("switch")
+        if state.entity_id.endswith("_heat_request")
+    )
+    assert switch.attributes["used_as_request_source"] is False
+    assert switch.attributes["request_source"] == "climate.living"
+
+    # The decision still comes from the thermostat, whatever the switch says.
+    assert coordinator.data.rooms["living"].demand is True

@@ -206,6 +206,11 @@ Prefer A: the switch's memory is volatile, so after a restart it starts `off`
 until VTherm re-asserts it, while VTherm's own intent survives and is what
 multi2zone reads in A (see ADR 0001).
 
+In A the switch reports `used_as_request_source: false` and names the
+`request_source` entity, so a room can be heating while its switch reads off.
+That is not a fault: the room's `Demand`, `Heating active` and `State` sensors
+are the truth.
+
 The attic (`sensor.temperature_humidity_sensor_50da_temperature`) is unheated:
 leave it out of the system, or add it to the card only as a room with a
 `temperature` and no `climate`.
