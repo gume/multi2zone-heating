@@ -146,7 +146,7 @@ It has one thermostat for the circuit and five temperature probes:
 | Lab | `sensor.temperature_humidity_sensor_d281_temperature` |
 | Bathroom BF | `sensor.bth01_1223_temperature` |
 | Boiler room | `sensor.bth01_f4fe_temperature` |
-| Garage | `sensor.bth01_6f31_temperature` |
+| Garage | `sensor.bth01_6f31_temperature` and `sensor.temperature_humidity_sensor_e9ad_temperature` |
 | Entrance hall | `sensor.0xa4c138140a7fedfa_temperature` |
 
 Multi2Zone needs one request source per zone, so the zone is `bf_floor` and the
@@ -181,10 +181,30 @@ What follows from that:
       - climate.thermostat_marcell_ac
   ```
 
-- **The switch check still applies.** Each heating VTherm must have the
-  integration's `switch.<room>_heat_request` as its underlying switch. Watch that
-  switch while the room calls for heat; if it does not follow the thermostat, the
-  room asks, the thermostat is satisfied, and the circuit never sees the demand.
+### One path per room, not two
+
+The heat-request switch and the request entity are two directions of the same
+link, and **one direction is enough**:
+
+| | multi2zone reads | the thermostat drives | use when |
+|---|---|---|---|
+| **A** | `climate.<room>_radiator` | whatever it already drives | the thermostat publishes `power_percent` or `hvac_action` — the normal case |
+| **B** | its own `switch.<room>_heat_request` | that switch | the thermostat is a plain switch thermostat with no percentage, or you want the switch to be the single source |
+
+In A the heat-request switch is written by VTherm and read by nobody, so it is
+only a visible actuator. In B the climate is not consulted at all. Configuring
+both is not a cross and does no harm — A wins, because a room with a request
+entity never looks at its switch — but it is redundant, and it is exactly what
+makes this look like a loop.
+
+The switch check belongs to **B**: if you wire VTherm to
+`switch.<room>_heat_request`, watch that switch once while the room calls for
+heat. If it does not follow the thermostat, the room asks, the thermostat is
+satisfied, and the circuit never sees the demand.
+
+Prefer A: the switch's memory is volatile, so after a restart it starts `off`
+until VTherm re-asserts it, while VTherm's own intent survives and is what
+multi2zone reads in A (see ADR 0001).
 
 The attic (`sensor.temperature_humidity_sensor_50da_temperature`) is unheated:
 leave it out of the system, or add it to the card only as a room with a
@@ -265,6 +285,7 @@ rooms:
       - sensor.bth01_1223_temperature
       - sensor.bth01_f4fe_temperature
       - sensor.bth01_6f31_temperature
+      - sensor.temperature_humidity_sensor_e9ad_temperature
       - sensor.0xa4c138140a7fedfa_temperature
   mf_bath:
     name: Bathroom MF
@@ -316,19 +337,14 @@ Notes on your entities:
   sit in the BF bubble, so a hung encoder is visible next to the controller's
   own dead-reckoned position.
 
-## 8. One open question
+## 8. Open points
 
-Your probe list contains a fourteenth thermometer that your description does not
-place:
+**Two probes in the garage.** Your description names `bth01_6f31` for the garage
+and the fourteenth probe, `temperature_humidity_sensor_e9ad`, is also the garage.
+Both are on the card as facts of `bf_floor`; tell me which one is the real
+reading and I will keep that one and drop the other.
 
-```
-sensor.temperature_humidity_sensor_e9ad_temperature
-```
-
-Every other BLE probe maps to a named room. Where does `e9ad` sit — the attic, a
-hallway, or a room that has no thermostat? If it is a heated space with its own
-thermostat, it needs a room entry; if it is only there to be watched, it goes on
-the card as a fact.
+**Cooling stays outside.** The AC thermostats are facts on the card only.
 
 ## 9. What this integration does not do here
 
