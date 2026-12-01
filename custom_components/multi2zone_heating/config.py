@@ -37,6 +37,7 @@ from .const import (
     CONF_MIN_ON,
     CONF_MODE,
     CONF_NAME,
+    CONF_NO_DELIVERY_RETRY,
     CONF_OFF_DELAY,
     CONF_OVERRUN_MODE,
     CONF_OVERRUN_SECONDS,
@@ -175,10 +176,14 @@ def parse_system(entry: ConfigEntry) -> SystemConfig:
             # of creating a silently broken system.
             continue
 
-        request_entity_id = merged.get(CONF_REQUEST_ENTITY)
-        if not request_entity_id:
-            # A room without a request source cannot contribute demand.
-            continue
+        # A room without an external request source is driven by its own
+        # heat-request switch: the switch a thermostat operates.
+        request_entity_id = merged.get(CONF_REQUEST_ENTITY) or None
+        request_kind = (
+            RequestSourceKind(merged.get(CONF_REQUEST_KIND, "climate"))
+            if request_entity_id
+            else RequestSourceKind.SWITCH
+        )
 
         gates: list[GateConfig] = []
         used_gates: set[str] = set()
@@ -205,9 +210,7 @@ def parse_system(entry: ConfigEntry) -> SystemConfig:
                 name=merged.get(CONF_NAME) or room_id.replace("_", " ").title(),
                 circuit_id=circuit_id,
                 request_entity_id=request_entity_id,
-                request_kind=RequestSourceKind(
-                    merged.get(CONF_REQUEST_KIND, "climate")
-                ),
+                request_kind=request_kind,
                 request_attribute=merged.get(CONF_REQUEST_ATTRIBUTE) or None,
                 request_threshold=_as_float(
                     merged.get(CONF_REQUEST_THRESHOLD), 0.0
@@ -238,6 +241,9 @@ def parse_system(entry: ConfigEntry) -> SystemConfig:
         command_timeout=_as_float(timings_data.get(CONF_COMMAND_TIMEOUT), 5.0),
         retry_count=int(timings_data.get(CONF_RETRY_COUNT, 3)),
         recovery_time=_as_float(timings_data.get(CONF_RECOVERY_TIME), 60.0),
+        no_delivery_retry=_as_float(
+            timings_data.get(CONF_NO_DELIVERY_RETRY), 600.0
+        ),
         reconcile_interval=_as_float(
             timings_data.get(CONF_RECONCILE_INTERVAL), 30.0
         ),

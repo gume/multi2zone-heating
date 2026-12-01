@@ -337,3 +337,27 @@ def test_demand_hold_keeps_demand_after_request_drops():
 
     third, _ = evaluate(config, state, make_inputs(config, now=170, request=False))
     assert third.rooms["r1"].demand is False
+
+
+def test_no_delivery_latch_retries_when_nothing_is_demanded():
+    """An inhibited thermostat stops demanding: the latch must not deadlock."""
+
+    config = make_system(
+        rooms=[make_room(gates=(make_gate(),), delivery_timeout=10)],
+        timings=make_timings(no_delivery_retry=60),
+    )
+    state = initial_state()
+    gates = {"r1": (GateInput(id="g1", open=False),)}
+
+    _, state = evaluate(config, state, make_inputs(config, now=100, gates=gates))
+    latched, state = evaluate(config, state, make_inputs(config, now=111, gates=gates))
+    assert latched.rooms["r1"].inhibit_reason is InhibitReason.NO_DELIVERY
+
+    # Still latched inside the retry window, with the request gone.
+    held, state = evaluate(config, state, make_inputs(config, now=140, request=False))
+    assert held.rooms["r1"].inhibit_reason is InhibitReason.NO_DELIVERY
+
+    # Past the retry window the latch clears, so heat can be asked for again.
+    cleared, _ = evaluate(config, state, make_inputs(config, now=180, request=False))
+    assert cleared.rooms["r1"].inhibit is False
+    assert cleared.rooms["r1"].inhibit_reason is InhibitReason.NONE

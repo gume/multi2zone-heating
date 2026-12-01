@@ -283,3 +283,31 @@ def test_automation_disabled_reports_system_disabled():
         make_inputs(config, automation_enabled=False),
     )
     assert decision.state is SystemState.DISABLED
+
+
+def test_external_boiler_run_on_is_not_parity():
+    """An externally owned boiler may run without demand: that is not parity."""
+
+    config = make_system(
+        boiler=make_boiler(
+            mode=BoilerMode.EXTERNAL,
+            switch_entity_id=None,
+            off_delay_seconds=0,
+            response_timeout_seconds=0,
+        )
+    )
+    decision, _ = evaluate(
+        config,
+        initial_state(),
+        make_inputs(
+            config,
+            request=False,
+            circuit_on=False,
+            boiler_on=True,
+            boiler_mode=BoilerMode.EXTERNAL,
+        ),
+    )
+
+    assert decision.boiler.demand is False
+    assert decision.boiler.unexpected_on is False
+    assert ParityReason.UNEXPECTED_BOILER not in decision.parity_reasons

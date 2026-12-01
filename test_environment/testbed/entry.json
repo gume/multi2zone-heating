@@ -1,0 +1,96 @@
+{
+  "_comment": [
+    "multi2zone_heating options for the ThermoBench `heatpumpsn_house` scenario.",
+    "HeatpumpsN owns the plant: the boiler relay, the three pump relays and the",
+    "mixer. multi2zone therefore drives the two radiator loops (its own switches)",
+    "reads the boiler and the floor loop, and never switches a pump itself.",
+    "Written into the config entry by test_environment/testbed/install.py while",
+    "Home Assistant is stopped."
+  ],
+  "boiler": {
+    "name": "Heat pump",
+    "mode": "external",
+    "switch_entity_id": "binary_sensor.heatpumpsn_controller_heater_running",
+    "min_on_seconds": 30,
+    "min_off_seconds": 20,
+    "off_delay_seconds": 8,
+    "response_timeout_seconds": 30
+  },
+  "circuits": [
+    {
+      "id": "c1",
+      "name": "Radiator loop 1",
+      "mode": "managed",
+      "switch_entity_id": "switch.heatpumpsn_controller_heating_loop_1",
+      "feedback_entity_id": "binary_sensor.heatpumpsn_controller_pump_1_running",
+      "overrun_mode": "external",
+      "external_overrun_timeout": 400,
+      "overrun_seconds": 15,
+      "preheat_seconds": 5
+    },
+    {
+      "id": "c2",
+      "name": "Radiator loop 2",
+      "mode": "managed",
+      "switch_entity_id": "switch.heatpumpsn_controller_heating_loop_2",
+      "feedback_entity_id": "binary_sensor.heatpumpsn_controller_pump_2_running",
+      "overrun_mode": "external",
+      "external_overrun_timeout": 400,
+      "overrun_seconds": 15,
+      "preheat_seconds": 5
+    },
+    {
+      "id": "ext",
+      "name": "Floor loop",
+      "mode": "external",
+      "state_entity_id": "switch.heatpumpsn_controller_floor_heating",
+      "overrun_mode": "external",
+      "external_overrun_timeout": 400
+    }
+  ],
+  "rooms": [
+    {
+      "id": "living",
+      "name": "Living",
+      "circuit_id": "c1",
+      "request_kind": "switch",
+      "delivery_timeout": 60,
+      "enabled_by_default": true,
+      "inhibit_backend": "switch"
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "circuit_id": "c1",
+      "request_kind": "switch",
+      "delivery_timeout": 60,
+      "enabled_by_default": true,
+      "inhibit_backend": "switch"
+    },
+    {
+      "id": "bed",
+      "name": "Bedroom",
+      "circuit_id": "c2",
+      "request_kind": "switch",
+      "delivery_timeout": 60,
+      "enabled_by_default": true,
+      "inhibit_backend": "switch"
+    }
+  ],
+  "timings": {
+    "demand_debounce": 3,
+    "demand_hold": 5,
+    "gate_command_timeout": 5,
+    "command_timeout": 30,
+    "retry_count": 3,
+    "recovery_time": 10,
+    "reconcile_interval": 5,
+    "no_delivery_retry": 30
+  },
+  "keep_alive": {
+    "keep_alive_enabled": true,
+    "keep_alive_interval": 8,
+    "keep_alive_targets": "circuits"
+  },
+  "automation_enabled": true
+}

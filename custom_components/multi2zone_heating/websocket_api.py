@@ -70,6 +70,7 @@ def _system_payload(hass: HomeAssistant, entry_id: str, coordinator) -> dict:
                 "entities": {
                     "heating": eid("switch", f"{prefix}_heating"),
                     "inhibition": eid("switch", f"{prefix}_inhibition"),
+                    "heat_request": eid("switch", f"{prefix}_heat_request"),
                     "demand": eid("binary_sensor", f"{prefix}_demand"),
                     "heating_active": eid(
                         "binary_sensor", f"{prefix}_heating_active"

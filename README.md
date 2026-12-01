@@ -57,7 +57,9 @@ Create the system, then open **Configure** to add:
    preheat time, optional feedback/fault/ready entities.
 3. **Rooms** — circuit, request entity and kind, delivery timeout, enable
    default, inhibition backend.  Request kinds: `climate`, `switch`,
-   `binary_sensor`, `input_boolean`, `valve`.
+   `binary_sensor`, `input_boolean`, `valve`.  Leave the request entity empty to
+   drive the room from its own `switch.<room>_heat_request`, which is what a
+   VTherm operates.
 4. **Gates** — optional per-room heat blockers.  A gate is a `switch`, `valve`
    or `input_boolean`; an optional feedback entity improves fault detection.
 5. **Timings** and **keep-alive**.
@@ -111,17 +113,36 @@ demand disagree.
 | request off, gate closed, circuit on | no parity |
 | request off, gate open or no gate, circuit on | `heat_without_demand` |
 | request on, gate closed | `demand_without_heat`; inhibit after timeout |
-| boiler on without demand | `unexpected_boiler` |
+| managed boiler on without demand | `unexpected_boiler` |
 | external overrun longer than timeout | `external_overrun_stuck` |
 | gate fault | `gate_fault`; gate assumed open |
+
+Two things are deliberately not parity, because another controller owns them:
+
+- an **external boiler** running without demand is that controller's business, so
+  `unexpected_boiler` is raised for a managed boiler only;
+- a circuit with `overrun_mode: external` whose pump keeps running after the
+  command is off is a controller after-run, so no `feedback_mismatch` health
+  fault is raised while the command is off.  Set `external_overrun_timeout`
+  above the controller's after-run time to keep `external_overrun_stuck`
+  meaningful.
 
 The card shows parity badges and the integration fires `multi2zone_heating_parity`
 events.
 
 ## VTherm wiring
 
-The integration owns the room inhibition decision.  VTherm only reads it.
+VTherm is the room controller; this integration aggregates its demand into
+circuits and the boiler and decides when a room must be inhibited.
 
+- Each room exposes `switch.<room>_heat_request`.  It is the room's heat demand:
+  `on` asks for heat.  Point VTherm's own switch at it (VTherm underlyer type
+  `switch`, heater switch = this entity).  When the room has no external request
+  entity in its configuration, this switch *is* the request source, so VTherm's
+  demand reaches the engine directly with no extra wiring.
+- `switch.<room>_heating` stays a plain user enable.  It is not a thermostat
+  output: a thermostat that writes it would be turning the room off rather than
+  asking for heat.
 - Each room exposes `switch.<room>_inhibition`.  The switch is **on** when the
   room must be inhibited (disabled, manual, request unavailable, circuit or
   boiler fault, no delivery).
@@ -155,6 +176,7 @@ System:
 Room:
 
 - `switch.<room>_heating` (enable)
+- `switch.<room>_heat_request` (heat demand the room thermostat operates)
 - `switch.<room>_inhibition` (VTherm inhibition output / manual override)
 - `binary_sensor.<room>_demand`
 - `binary_sensor.<room>_heating_active`
@@ -197,7 +219,9 @@ uv run --python 3.14 --with pytest --with pytest-homeassistant-custom-component 
 
 The pure engine tests need no Home Assistant installation.  See
 [`docs/TEST_CASES.md`](docs/TEST_CASES.md) and
-[`docs/HANDOVER.md`](docs/HANDOVER.md).
+[`docs/HANDOVER.md`](docs/HANDOVER.md).  For the ThermoBench stack — tokens,
+deploying into Home Assistant, patching entry options, wiring VTherm and
+HeatpumpsN — see [`docs/TESTBED.md`](docs/TESTBED.md).
 
 ## Scope
 

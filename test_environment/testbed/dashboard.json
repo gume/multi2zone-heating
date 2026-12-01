@@ -1,0 +1,139 @@
+{
+  "resource": "/local/multi2zone-heating-card.js",
+  "dashboard": {
+    "id": "multi2zone",
+    "title": "Heating",
+    "icon": "mdi:radiator",
+    "url_path": "multi2zone"
+  },
+  "views": [
+    {
+      "title": "Schematic",
+      "path": "heating",
+      "icon": "mdi:radiator",
+      "panel": true,
+      "cards": [
+        {
+          "type": "custom:multi2zone-heating-diagram",
+          "title": "Heating system",
+          "entity_prefix": "ThermoBench heatpumpsn_house ",
+          "outdoor": [
+            "sensor.thermobench_heatpumpsn_house_outside_temperature",
+            "sensor.thermobench_heatpumpsn_house_outside_mean_temperature"
+          ],
+          "heat_source": {
+            "name": "Heat pump",
+            "entities": [
+              "sensor.heatpumpsn_controller_boiler_temperature",
+              "sensor.thermobench_heatpumpsn_house_boiler1_supply_temp",
+              "sensor.thermobench_heatpumpsn_house_boiler1_power_kw",
+              "binary_sensor.heatpumpsn_controller_heater_running"
+            ]
+          },
+          "circuits": {
+            "c1": {
+              "pump": "binary_sensor.heatpumpsn_controller_pump_1_running",
+              "flow": "sensor.thermobench_heatpumpsn_house_pump1_flow",
+              "flow_temp": "sensor.thermobench_heatpumpsn_house_pump1_flow_temp",
+              "return_temp": "sensor.thermobench_heatpumpsn_house_pump1_return_temp"
+            },
+            "c2": {
+              "pump": "binary_sensor.heatpumpsn_controller_pump_2_running",
+              "flow": "sensor.thermobench_heatpumpsn_house_pump2_flow",
+              "flow_temp": "sensor.thermobench_heatpumpsn_house_pump2_flow_temp",
+              "return_temp": "sensor.thermobench_heatpumpsn_house_pump2_return_temp"
+            },
+            "ext": {
+              "pump": "binary_sensor.heatpumpsn_controller_floor_pump_running",
+              "flow": "sensor.thermobench_heatpumpsn_house_pump3_flow",
+              "flow_temp": "sensor.thermobench_heatpumpsn_house_pump3_flow_temp",
+              "return_temp": "sensor.thermobench_heatpumpsn_house_pump3_return_temp",
+              "mixer": {
+                "position": "sensor.heatpumpsn_controller_mixer_position",
+                "temperature": "sensor.heatpumpsn_controller_mixed_temperature",
+                "target": "sensor.heatpumpsn_controller_mixer_target_position"
+              },
+              "rooms": ["bathroom"]
+            }
+          },
+          "rooms": {
+            "living": {
+              "climate": "climate.living",
+              "emitter": "sensor.thermobench_heatpumpsn_house_rad_living_mean_temp",
+              "emitter_label": "radiator",
+              "entities": [
+                "sensor.thermobench_heatpumpsn_house_rad_living_heat_kw",
+                "sensor.thermobench_heatpumpsn_house_rad_living_return_temp",
+                "sensor.thermobench_heatpumpsn_house_living_temperature",
+                "sensor.thermobench_heatpumpsn_house_living_loss_kw"
+              ]
+            },
+            "kitchen": {
+              "climate": "climate.kitchen",
+              "emitter": "sensor.thermobench_heatpumpsn_house_rad_kitchen_mean_temp",
+              "emitter_label": "radiator",
+              "entities": [
+                "sensor.thermobench_heatpumpsn_house_rad_kitchen_heat_kw",
+                "sensor.thermobench_heatpumpsn_house_rad_kitchen_return_temp",
+                "sensor.thermobench_heatpumpsn_house_kitchen_temperature",
+                "sensor.thermobench_heatpumpsn_house_kitchen_loss_kw"
+              ]
+            },
+            "bed": {
+              "climate": "climate.bedroom",
+              "emitter": "sensor.thermobench_heatpumpsn_house_rad_bed_mean_temp",
+              "emitter_label": "radiator",
+              "entities": [
+                "sensor.thermobench_heatpumpsn_house_rad_bed_heat_kw",
+                "sensor.thermobench_heatpumpsn_house_rad_bed_return_temp",
+                "sensor.thermobench_heatpumpsn_house_bedroom_temperature",
+                "sensor.thermobench_heatpumpsn_house_bedroom_loss_kw"
+              ]
+            },
+            "bathroom": {
+              "name": "Bathroom",
+              "temperature": "sensor.thermobench_heatpumpsn_house_bathroom_temperature",
+              "emitter": "sensor.thermobench_heatpumpsn_house_floor_bath_slab_temp",
+              "emitter_label": "floor",
+              "entities": [
+                "sensor.thermobench_heatpumpsn_house_floor_bath_return_temp",
+                "sensor.thermobench_heatpumpsn_house_floor_bath_heat_kw"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "Details",
+      "path": "details",
+      "icon": "mdi:view-list",
+      "cards": [
+        {
+          "type": "custom:multi2zone-heating-card",
+          "title": "Heating"
+        },
+        {
+          "type": "entities",
+          "title": "Room heat requests",
+          "entities": [
+            "switch.living_heat_request",
+            "switch.kitchen_heat_request",
+            "switch.bedroom_heat_request"
+          ]
+        },
+        {
+          "type": "entities",
+          "title": "HeatpumpsN loops and heater",
+          "entities": [
+            "switch.heatpumpsn_controller_heating_loop_1",
+            "switch.heatpumpsn_controller_heating_loop_2",
+            "switch.heatpumpsn_controller_floor_heating",
+            "binary_sensor.heatpumpsn_controller_pump_1_running",
+            "binary_sensor.heatpumpsn_controller_heater_running"
+          ]
+        }
+      ]
+    }
+  ]
+}

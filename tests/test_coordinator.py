@@ -22,6 +22,7 @@ from custom_components.multi2zone_heating.diagnostics import (
 from custom_components.multi2zone_heating.models import (
     InhibitReason,
     ParityReason,
+    RequestSourceKind,
 )
 
 
@@ -270,6 +271,9 @@ async def test_websocket_system_payload(hass, hass_ws_client):
     assert result["rooms"][0]["demand"] is True
     assert result["circuits"][0]["id"] == "circuit_1"
     assert result["entities"]["state"]
+    assert result["rooms"][0]["entities"]["heat_request"] == (
+        "switch.living_room_heat_request"
+    )
 
 
 async def test_entities_and_diagnostics(hass):
@@ -446,3 +450,75 @@ async def test_gate_feedback_mismatch_fails_open_and_reports(hass):
     assert room.gate_fault is True
     assert room.parity_reason is ParityReason.GATE_FAULT
     assert room.inhibit is False
+
+
+async def test_room_without_request_entity_uses_heat_request_switch(hass):
+    options = _options()
+    options["rooms"][0].pop("request_entity_id")
+
+    hass.states.async_set("switch.boiler", "off")
+    hass.states.async_set("switch.circuit_1", "off")
+    hass.states.async_set("switch.gate_1", "off")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"system_name": "Home"}, options=options
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+
+    room = coordinator.config.rooms_by_id["living"]
+    assert room.request_entity_id is None
+    assert room.request_kind is RequestSourceKind.SWITCH
+
+    entity = hass.data["entity_components"]["switch"].get_entity(
+        "switch.living_room_heat_request"
+    )
+    assert entity is not None
+    assert entity.state == "off"
+    assert coordinator.data.rooms["living"].demand is False
+
+    turn_on = async_mock_service(hass, "switch", "turn_on")
+    await entity.async_turn_on()
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert entity.state == "on"
+    assert coordinator.data.rooms["living"].demand is True
+    assert coordinator.data.boiler.desired_on is True
+    assert {"switch.boiler", "switch.circuit_1"} <= {
+        call.data["entity_id"] for call in turn_on
+    }
+
+    await entity.async_turn_off()
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert entity.state == "off"
+    assert coordinator.data.rooms["living"].demand is False
+
+
+async def test_circuit_run_on_is_not_a_fault_with_external_overrun(hass):
+    """A pump that runs on after the command is off belongs to the controller."""
+
+    options = _options(circuit_feedback="binary_sensor.circuit_flow")
+    options["circuits"][0]["overrun_mode"] = "external"
+    options["circuits"][0]["external_overrun_timeout"] = 600
+
+    hass.states.async_set("switch.boiler", "on")
+    hass.states.async_set("switch.circuit_1", "off")
+    hass.states.async_set("switch.gate_1", "on")
+    hass.states.async_set("binary_sensor.circuit_flow", "on")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"system_name": "Home"}, options=options
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert coordinator.data.circuits["circuit_1"].health_ok is True

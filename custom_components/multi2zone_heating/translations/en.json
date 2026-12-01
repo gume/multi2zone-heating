@@ -102,7 +102,7 @@
       },
       "room_form": {
         "title": "Room",
-        "description": "The request entity is usually a VTherm or generic thermostat. Gates are optional heat blockers managed by this integration.",
+        "description": "Leave the request entity empty to drive the room from its own heat-request switch, which is what a VTherm operates. Gates are optional heat blockers managed by this integration.",
         "data": {
           "name": "Name",
           "circuit_id": "Circuit",
@@ -117,7 +117,7 @@
         },
         "data_description": {
           "circuit_id": "Only managed circuits can carry rooms.",
-          "request_entity_id": "The thermostat, switch or sensor that asks for heat in this room.",
+          "request_entity_id": "The thermostat, switch or sensor that asks for heat in this room. Leave empty to use the room's own heat-request switch.",
           "request_attribute": "Read this attribute instead of the state; leave empty to use the entity state.",
           "request_threshold": "Numeric request sources count as on above this value.",
           "request_invert": "Treat an off state as a request for heat.",

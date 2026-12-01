@@ -24,6 +24,7 @@ async def async_setup_entry(
     ]
     for room in coordinator.config.rooms:
         entities.append(RoomHeatingSwitch(coordinator, room.id))
+        entities.append(RoomHeatRequestSwitch(coordinator, room.id))
         entities.append(RoomInhibitionSwitch(coordinator, room.id))
     async_add_entities(entities)
 
@@ -84,6 +85,32 @@ class RoomHeatingSwitch(RoomEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs) -> None:
         self.coordinator.set_room_enabled(self.room_id, False)
+        self.async_write_ha_state()
+
+
+class RoomHeatRequestSwitch(RoomEntity, SwitchEntity):
+    """Heat demand switch a room thermostat operates.
+
+    It is the room's request source when the room has no external request
+    entity: on means the room asks for heat.  A VTherm (or a generic
+    thermostat) uses it as its heater switch.
+    """
+
+    _attr_icon = "mdi:heat-wave"
+
+    def __init__(self, coordinator: Multi2ZoneCoordinator, room_id: str) -> None:
+        super().__init__(coordinator, room_id, "heat_request", "Heat request")
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.heat_request.get(self.room_id, False)
+
+    async def async_turn_on(self, **kwargs) -> None:
+        self.coordinator.set_room_heat_request(self.room_id, True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs) -> None:
+        self.coordinator.set_room_heat_request(self.room_id, False)
         self.async_write_ha_state()
 
 

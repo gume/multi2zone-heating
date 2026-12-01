@@ -1,11 +1,14 @@
 # Test environment
 
-The base simulator is a separate project.  This folder documents the adapter
-contract and holds the Home Assistant demo-scene configuration once the
-simulator interface is available.
+The base simulator is a separate project (ThermoBench).  This folder documents
+the adapter contract and holds the demo scene the integration is developed
+against.
 
-See [`SIMULATOR_REQUIREMENTS.md`](SIMULATOR_REQUIREMENTS.md) for the requested
-simulator and demo-scene features.
+* [`SIMULATOR_REQUIREMENTS.md`](SIMULATOR_REQUIREMENTS.md) — the requested
+  simulator and demo-scene features.
+* [`testbed/`](testbed/README.md) — the live scene: the `heatpumpsn_house`
+  scenario, the entity map, the demo chain, and `install.py`, which builds the
+  whole scene on a ThermoBench stack.
 
 ## Adapter contract (draft)
 
@@ -47,7 +50,9 @@ The script prints temperature, demand and boiler state for each simulated step.
 
 ## Status
 
-The external simulator is still blocked on its description and token access.
-The in-process fake plant lets the demand/actuator loop be tested now; the HTTP
-adapter will be added when the simulator API is known.  No Docker in the current
-shell, so the remote E2E lab cannot start here yet.
+The external simulator is available and the scene runs: ThermoBench's
+`heatpumpsn_house` scenario, HeatpumpsN owning the plant, three Versatile
+Thermostats over the room heat-request switches.  [`testbed/README.md`](testbed/README.md)
+describes the scene and `testbed/install.py` rebuilds it from scratch, which is
+also how it was last verified.  The in-process fake plant stays for unit-level
+work (`tests/test_closed_loop.py`) because it needs no stack.

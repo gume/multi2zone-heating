@@ -45,6 +45,7 @@ CONF_GATE_COMMAND_TIMEOUT = "gate_command_timeout"
 CONF_COMMAND_TIMEOUT = "command_timeout"
 CONF_RETRY_COUNT = "retry_count"
 CONF_RECOVERY_TIME = "recovery_time"
+CONF_NO_DELIVERY_RETRY = "no_delivery_retry"
 CONF_RECONCILE_INTERVAL = "reconcile_interval"
 CONF_KEEP_ALIVE_ENABLED = "keep_alive_enabled"
 CONF_KEEP_ALIVE_INTERVAL = "keep_alive_interval"
@@ -58,6 +59,7 @@ DEFAULT_TIMINGS = {
     CONF_COMMAND_TIMEOUT: 5.0,
     CONF_RETRY_COUNT: 3,
     CONF_RECOVERY_TIME: 60.0,
+    CONF_NO_DELIVERY_RETRY: 600.0,
     CONF_RECONCILE_INTERVAL: 30.0,
 }
 

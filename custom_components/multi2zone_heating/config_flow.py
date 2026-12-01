@@ -482,11 +482,9 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
             self._selected_room = None
             return await self.async_step_rooms()
 
-        existing_request = room.get(CONF_REQUEST_ENTITY)
-        request_key = (
-            vol.Optional(CONF_REQUEST_ENTITY, default=existing_request)
-            if existing_request
-            else vol.Required(CONF_REQUEST_ENTITY)
+        # Empty means the room is driven by its own heat-request switch.
+        request_key = vol.Optional(
+            CONF_REQUEST_ENTITY, default=room.get(CONF_REQUEST_ENTITY, "")
         )
         schema_dict: dict[Any, Any] = {
             vol.Required(CONF_NAME, default=room.get(CONF_NAME, "")): str,

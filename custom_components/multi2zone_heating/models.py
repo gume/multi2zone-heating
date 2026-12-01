@@ -148,7 +148,8 @@ class RoomConfig:
     id: str
     name: str
     circuit_id: str
-    request_entity_id: str
+    # None means the room is driven by its own heat-request switch.
+    request_entity_id: str | None
     request_kind: RequestSourceKind
     request_attribute: str | None = None
     request_threshold: float = 0.0

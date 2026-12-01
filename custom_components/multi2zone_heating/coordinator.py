@@ -51,6 +51,7 @@ from .models import (
     ExternalCircuitInput,
     GateInput,
     HealthState,
+    OverrunMode,
     RequestSourceKind,
     RoomInput,
     SystemConfig,
@@ -103,6 +104,9 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
             room.id: room.enabled_by_default for room in self.config.rooms
         }
         self.manual_inhibit: dict[str, bool] = {
+            room.id: False for room in self.config.rooms
+        }
+        self.heat_request: dict[str, bool] = {
             room.id: False for room in self.config.rooms
         }
         self._commands: dict[str, CommandTrack] = {}
@@ -183,7 +187,8 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
                 if entity_id:
                     entities.add(entity_id)
         for room in self.config.rooms:
-            entities.add(room.request_entity_id)
+            if room.request_entity_id:
+                entities.add(room.request_entity_id)
             for gate in room.gates:
                 entities.add(gate.entity_id)
                 if gate.feedback_entity_id:
@@ -225,6 +230,10 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
 
     def _request(self, room) -> tuple[bool, bool]:
         """Return (request, available)."""
+
+        if room.request_entity_id is None:
+            # The room's own heat-request switch is the demand source.
+            return self.heat_request.get(room.id, False), True
 
         state = self.hass.states.get(room.request_entity_id)
         if state is None or state.state in _UNAVAILABLE_STATES:
@@ -271,6 +280,7 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
         key: str,
         feedback_entity_id: str | None,
         actual: bool | None,
+        allow_run_on: bool = False,
     ) -> bool:
         if not feedback_entity_id:
             return True
@@ -278,6 +288,11 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
         if feedback is None or actual is None:
             return True
         if feedback == actual:
+            self._health_faults.pop(f"feedback:{key}", None)
+            return True
+        if allow_run_on and feedback is True and actual is False:
+            # The circuit is commanded off but its pump still runs: that is the
+            # controller's after-run, not a fault.
             self._health_faults.pop(f"feedback:{key}", None)
             return True
         since = self._health_faults.get(f"feedback:{key}")
@@ -295,6 +310,7 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
         ready_entity_id: str | None = None,
         feedback_entity_id: str | None = None,
         actual: bool | None = None,
+        allow_run_on: bool = False,
     ) -> HealthState:
         availability_entities = [
             entity_id for entity_id in required if entity_id
@@ -315,7 +331,9 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
                 if entity_id and entity_id in self._health_faults:
                     command_fault = self._health_faults[entity_id]
                     break
-        feedback_ok = self._feedback_ok(key, feedback_entity_id, actual)
+        feedback_ok = self._feedback_ok(
+            key, feedback_entity_id, actual, allow_run_on
+        )
         return HealthState(
             available=available,
             fault=fault or command_fault is not None,
@@ -376,6 +394,7 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
                     ready_entity_id=circuit.ready_entity_id,
                     feedback_entity_id=circuit.feedback_entity_id,
                     actual=actual,
+                    allow_run_on=circuit.overrun_mode is OverrunMode.EXTERNAL,
                 ),
                 on=actual is True,
                 feedback_on=feedback,
@@ -710,6 +729,12 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
         self.room_enabled[room_id] = enabled
         self.hass.async_create_task(self.async_request_refresh())
 
+    def set_room_heat_request(self, room_id: str, request: bool) -> None:
+        """Record the demand written to a room's own heat-request switch."""
+
+        self.heat_request[room_id] = request
+        self.hass.async_create_task(self.async_request_refresh())
+
     def set_manual_inhibit(self, room_id: str, inhibit: bool) -> None:
         self.manual_inhibit[room_id] = inhibit
         self.hass.async_create_task(self.async_request_refresh())
@@ -721,13 +746,21 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
             self._health_faults.clear()
             self._commands.clear()
             self._last_gate_command.clear()
+            for latch in self.state.rooms.values():
+                latch.no_delivery_since = None
+                latch.no_delivery_latched_at = None
             return
 
         room = self.config.rooms_by_id.get(room_id)
         if room is None:
             return
 
-        entity_ids = {room.request_entity_id}
+        latch = self.state.rooms.get(room_id)
+        if latch is not None:
+            latch.no_delivery_since = None
+            latch.no_delivery_latched_at = None
+
+        entity_ids = {room.request_entity_id} if room.request_entity_id else set()
         circuit = self.config.circuits_by_id.get(room.circuit_id)
         if circuit is not None:
             for entity_id in (

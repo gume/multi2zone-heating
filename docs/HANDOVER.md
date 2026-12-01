@@ -6,8 +6,8 @@
   - `gume/multi2zone-heating` — integration.
   - `gume/multi2zone-heating-card` — Lovelace card.
 - Pure control model and engine implemented.
-- 32 pure tests pass (engine and fake plant).
-- 24 in-process Home Assistant tests pass:
+- 34 pure tests pass (engine and fake plant).
+- 26 in-process Home Assistant tests pass:
   - config flow and options flow, including validation errors,
   - coordinator command application, feedback mismatch, keep-alive,
     automation disable, services, diagnostics and websocket payload,
@@ -41,6 +41,8 @@ custom_components/multi2zone_heating/
   number.py            keep-alive interval
   diagnostics.py       diagnostics dump
   services.py          reconcile, reset_health, set_manual_inhibit
+  services.yaml        the fields those three services take (names are in
+                       translations/en.json)
   websocket_api.py     card payload
   translations/en.json UI strings
 tests/
@@ -56,6 +58,7 @@ docs/
   PLAN.md              design and milestones
   ARCHITECTURE.md      layers, data flow, health and ownership
   TEST_CASES.md        TC-01..TC-75
+  TESTBED.md           ThermoBench operational notes (tokens, deploy, wiring)
   HANDOVER.md          this file
 test_environment/
   README.md            adapter contract

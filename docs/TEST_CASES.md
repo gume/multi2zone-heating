@@ -13,7 +13,7 @@ All automated tests run with:
 uv run --python 3.14 --with pytest --with pytest-homeassistant-custom-component pytest
 ```
 
-There are 32 pure tests (engine and fake plant) and 24 in-process Home Assistant tests.
+There are 34 pure tests (engine and fake plant) and 26 in-process Home Assistant tests.
 
 ## Aggregation
 

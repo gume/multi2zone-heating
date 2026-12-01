@@ -304,10 +304,12 @@ def evaluate(
 
     boiler_inhibited = boiler_inhibit_reason is not BoilerInhibitReason.NONE
 
-    # Boiler on without demand (after the off delay and response grace).
+    # Boiler on without demand (after the off delay and response grace).  An
+    # external boiler belongs to another controller, so its run-on is not parity.
     unexpected_on = False
     if (
-        boiler_active
+        boiler_input.mode is BoilerMode.MANAGED
+        and boiler_active
         and not boiler_demand
         and new_state.boiler_demand_off_since is not None
         and (now - new_state.boiler_demand_off_since)
@@ -484,6 +486,16 @@ def evaluate(
         elif heating:
             latch.no_delivery_since = None
             latch.no_delivery_latched_at = None
+        else:
+            # Nothing is demanded or delivered: stop counting, and let the latch
+            # retry.  An inhibited thermostat never asks for heat, so a latch
+            # that only cleared on delivery would lock the room for good.
+            latch.no_delivery_since = None
+            if (
+                latch.no_delivery_latched_at is not None
+                and (now - latch.no_delivery_latched_at) >= timings.no_delivery_retry
+            ):
+                latch.no_delivery_latched_at = None
 
         if heating:
             latch.last_heating_at = now

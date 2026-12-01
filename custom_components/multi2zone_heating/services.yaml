@@ -1,0 +1,55 @@
+# Service fields for Multi2Zone Heating.
+#
+# The names and descriptions live in translations/en.json; this file describes
+# what each service takes.  Keys starting with a dot are stripped before the
+# file is parsed, so they can hold the anchors shared by several services.
+
+.entry_id: &entry_id
+  name: Entry id
+  description: >-
+    The config entry of the system to act on. Leave empty to act on every
+    system; with a single system it can always be left out.
+  required: false
+  selector:
+    config_entry:
+      integration: multi2zone_heating
+
+.room_id: &room_id
+  name: Room id
+  description: >-
+    The id of the room as configured in the system options, for example
+    "living".
+  example: living
+  selector:
+    text:
+
+reconcile:
+  fields:
+    entry_id: *entry_id
+
+reset_health:
+  fields:
+    entry_id: *entry_id
+    room_id:
+      <<: *room_id
+      required: false
+
+set_manual_inhibit:
+  fields:
+    entry_id: *entry_id
+    room_id:
+      name: Room id
+      description: >-
+        The id of the room as configured in the system options, for example
+        "living".
+      required: true
+      example: living
+      selector:
+        text:
+    inhibit:
+      name: Inhibit
+      description: >-
+        True stops the room from asking for heat; false releases it again.
+      required: true
+      selector:
+        boolean:
