@@ -1,6 +1,6 @@
 [project]
 name = "multi2zone-heating"
-version = "0.2.0"
+version = "0.2.1"
 description = "Multi-circuit, multi-room heating coordinator for Home Assistant"
 requires-python = ">=3.14.2"
 dependencies = []

@@ -282,3 +282,135 @@ async def test_options_flow_blocks_deleting_circuit_with_rooms(hass):
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "circuits"
     assert result["errors"] == {}
+
+
+# ---- dropdown labels ----------------------------------------------------------
+
+import ast
+import json
+from pathlib import Path
+
+from homeassistant.helpers import selector
+
+from custom_components.multi2zone_heating.config_flow import (
+    BOILER_MODES,
+    CIRCUIT_MODES,
+    INHIBIT_BACKENDS,
+    KEEP_ALIVE_TARGETS,
+    OVERRUN_MODES,
+    REQUEST_KINDS,
+    _select,
+)
+
+TRANSLATIONS = json.loads(
+    (
+        Path(__file__).parents[1]
+        / "custom_components"
+        / "multi2zone_heating"
+        / "translations"
+        / "en.json"
+    ).read_text()
+)
+
+SELECT_LISTS = {
+    "boiler_mode": BOILER_MODES,
+    "circuit_mode": CIRCUIT_MODES,
+    "overrun_mode": OVERRUN_MODES,
+    "request_kind": REQUEST_KINDS,
+    "inhibit_backend": INHIBIT_BACKENDS,
+    "keep_alive_targets": KEEP_ALIVE_TARGETS,
+}
+
+
+def test_every_dropdown_option_has_a_label():
+    """No dropdown may show a raw key such as `circuits_and_boiler`."""
+
+    for key, options in SELECT_LISTS.items():
+        labels = TRANSLATIONS["selector"][key]["options"]
+        assert set(options) == set(labels), f"{key}: {sorted(set(options) ^ set(labels))}"
+        for option in options:
+            assert labels[option] and "_" not in labels[option].split("(")[0].strip()
+
+
+def test_every_select_call_passes_a_translation_key():
+    """A `_select(...)` without a key renders the option values verbatim."""
+
+    source = (
+        Path(__file__).parents[1]
+        / "custom_components"
+        / "multi2zone_heating"
+        / "config_flow.py"
+    ).read_text()
+    tree = ast.parse(source)
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_select"
+    ]
+    assert calls, "the config flow should use _select"
+    for call in calls:
+        assert len(call.args) == 2, f"line {call.lineno}: _select needs a translation key"
+        assert isinstance(call.args[1], ast.Constant) and isinstance(
+            call.args[1].value, str
+        ), f"line {call.lineno}: the translation key must be a literal"
+
+
+def test_select_selector_carries_the_key():
+    selected = _select(["a", "b"], "boiler_mode")
+    assert isinstance(selected, selector.SelectSelector)
+    assert selected.config["translation_key"] == "boiler_mode"
+    assert selected.config["options"] == ["a", "b"]
+
+
+async def test_keep_alive_step_has_translated_targets(hass):
+    """The step the installer sees must offer labels, not option keys."""
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={"system_name": "Home"},
+        options={
+            "boiler": {"name": "Boiler", "mode": "external"},
+            "circuits": [],
+            "rooms": [],
+            "timings": {},
+            "keep_alive": {},
+        },
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "keep_alive"}
+    )
+    assert result["step_id"] == "keep_alive"
+
+    selects = [
+        value
+        for value in result["data_schema"].schema.values()
+        if isinstance(value, selector.SelectSelector)
+    ]
+    assert selects, "the keep-alive step should have a dropdown"
+    for selected in selects:
+        key = selected.config["translation_key"]
+        assert key and key in TRANSLATIONS["selector"]
+        for option in selected.config["options"]:
+            assert option in TRANSLATIONS["selector"][key]["options"]
+
+
+def test_home_assistant_extracts_the_labels_from_our_file():
+    """Home Assistant's own extractor has to find the labels in our file."""
+
+    from homeassistant.helpers.translation import build_resources
+
+    built = build_resources(
+        {"multi2zone_heating": TRANSLATIONS}, {"multi2zone_heating"}, "selector"
+    )
+    options = built["multi2zone_heating"]["keep_alive_targets"]["options"]
+    assert options["circuits_and_boiler"] == "Circuits and boiler"
+    assert options["circuits"] == "Circuits only"
+    assert (
+        built["multi2zone_heating"]["boiler_mode"]["options"]["external"]
+        == "Managed by another controller (observed only)"
+    )

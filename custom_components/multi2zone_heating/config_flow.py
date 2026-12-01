@@ -102,10 +102,14 @@ def _number(min_value=0, max_value=86400, step=1, unit=None) -> selector.NumberS
     return selector.NumberSelector(selector.NumberSelectorConfig(**config))
 
 
-def _select(options: list[str]) -> selector.SelectSelector:
+def _select(options: list[str], translation_key: str) -> selector.SelectSelector:
+    """A dropdown whose option labels come from the translations."""
+
     return selector.SelectSelector(
         selector.SelectSelectorConfig(
-            options=options, mode=selector.SelectSelectorMode.DROPDOWN
+            options=options,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+            translation_key=translation_key,
         )
     )
 
@@ -227,7 +231,7 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
                 vol.Required(CONF_NAME, default=boiler.get(CONF_NAME, "Boiler")): str,
                 vol.Required(
                     CONF_MODE, default=boiler.get(CONF_MODE, "managed")
-                ): _select(BOILER_MODES),
+                ): _select(BOILER_MODES, "boiler_mode"),
                 _entity_optional(
                     CONF_SWITCH_ENTITY,
                     ENTITY_SWITCH,
@@ -359,7 +363,7 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
                 vol.Required(CONF_NAME, default=circuit.get(CONF_NAME, "")): str,
                 vol.Required(
                     CONF_MODE, default=circuit.get(CONF_MODE, "managed")
-                ): _select(CIRCUIT_MODES),
+                ): _select(CIRCUIT_MODES, "circuit_mode"),
                 _entity_optional(
                     CONF_SWITCH_ENTITY,
                     ENTITY_SWITCH,
@@ -388,7 +392,7 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_OVERRUN_MODE,
                     default=circuit.get(CONF_OVERRUN_MODE, "managed"),
-                ): _select(OVERRUN_MODES),
+                ): _select(OVERRUN_MODES, "overrun_mode"),
                 vol.Optional(
                     CONF_OVERRUN_SECONDS,
                     default=circuit.get(CONF_OVERRUN_SECONDS, 120),
@@ -496,7 +500,7 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
             request_key: ENTITY_REQUEST,
             vol.Required(
                 CONF_REQUEST_KIND, default=room.get(CONF_REQUEST_KIND, "climate")
-            ): _select(REQUEST_KINDS),
+            ): _select(REQUEST_KINDS, "request_kind"),
             vol.Optional(
                 CONF_REQUEST_ATTRIBUTE,
                 default=room.get(CONF_REQUEST_ATTRIBUTE, ""),
@@ -520,7 +524,7 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
             vol.Optional(
                 CONF_INHIBIT_BACKEND,
                 default=room.get(CONF_INHIBIT_BACKEND, "switch"),
-            ): _select(INHIBIT_BACKENDS),
+            ): _select(INHIBIT_BACKENDS, "inhibit_backend"),
         }
         return self.async_show_form(
             step_id="room_form", data_schema=vol.Schema(schema_dict)
@@ -673,7 +677,7 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_KEEP_ALIVE_TARGETS,
                     default=keep_alive.get(CONF_KEEP_ALIVE_TARGETS, "circuits"),
-                ): _select(KEEP_ALIVE_TARGETS),
+                ): _select(KEEP_ALIVE_TARGETS, "keep_alive_targets"),
             }
         )
         return self.async_show_form(step_id="keep_alive", data_schema=schema)

@@ -4,7 +4,7 @@ This document states where the integration sits in a heating plant's safety
 chain, what it may and may not command, how it behaves when the pieces around
 it fail, and what an installer must verify before it drives a real boiler.
 
-**Status: not validated on real hardware.** The integration is at version 0.2.0,
+**Status: not validated on real hardware.** The integration is at version 0.2.1,
 has been exercised only against the ThermoBench simulator and the Home Assistant
 test harness, and its configuration schema is explicitly still fluid
 (`async_migrate_entry` accepts anything). Treat it as a supervisory controller
@@ -81,7 +81,7 @@ setpoints, or anything not bound in the entry.
 
 ## 4. Failure behaviour as implemented
 
-Honest inventory, version 0.2.0. "Safe" below means "does not create heat
+Honest inventory, version 0.2.1. "Safe" below means "does not create heat
 without demand or flow"; it does not mean "comfortable".
 
 | Failure | Behaviour | Assessment |

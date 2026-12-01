@@ -194,5 +194,49 @@
       "name": "Set manual inhibition",
       "description": "Set or clear the manual inhibition of a room."
     }
+  },
+  "selector": {
+    "boiler_mode": {
+      "options": {
+        "managed": "Managed by this integration",
+        "external": "Managed by another controller (observed only)"
+      }
+    },
+    "circuit_mode": {
+      "options": {
+        "managed": "Managed by this integration",
+        "external": "Display only (read its state)"
+      }
+    },
+    "overrun_mode": {
+      "options": {
+        "managed": "Managed here (keep the pump on after demand)",
+        "external": "Managed by the plant (tolerate its run-on)",
+        "none": "No run-on"
+      }
+    },
+    "request_kind": {
+      "options": {
+        "climate": "Climate entity (thermostat)",
+        "switch": "Switch",
+        "binary_sensor": "Binary sensor",
+        "input_boolean": "Input boolean",
+        "valve": "Valve"
+      }
+    },
+    "inhibit_backend": {
+      "options": {
+        "switch": "Inhibition switch (read by VTherm)",
+        "vtherm_api": "VTherm API",
+        "auto": "Automatic"
+      }
+    },
+    "keep_alive_targets": {
+      "options": {
+        "circuits": "Circuits only",
+        "circuits_and_boiler": "Circuits and boiler",
+        "all_managed": "All managed outputs"
+      }
+    }
   }
 }
