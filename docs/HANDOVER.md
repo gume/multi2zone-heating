@@ -111,7 +111,7 @@ these tests; they are still required for the simulator E2E lab.
 Development paused here while waiting for the simulator server and remote Home
 Assistant.  Both repositories are committed and pushed:
 
-- integration `main` = `f36aa5e`, CI green, latest release `v0.1.3`.
+- integration `main` = latest commit, CI green, latest release `v0.2.0`.
 - card `main` = `7ea963c`, build green, latest release `v0.1.1`.
 
 Resume plan when the server is reachable:
@@ -157,7 +157,7 @@ Resume plan when the server is reachable:
    - Field help (`data_description`) for every form.
 
 7. **Release** — ongoing
-   - Tagged releases: `v0.1.0` … `v0.1.3`.
+   - Tagged releases: `v0.1.0` … `v0.2.0`.
    - Card releases: `v0.1.0`, `v0.1.1`.
    - Add HACS validation once the default-branch integration list is ready.
    - Freeze schema only at 1.0; add migrations then.

@@ -29,7 +29,7 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class SystemAutomationSwitch(Multi2ZoneEntity):
+class SystemAutomationSwitch(Multi2ZoneEntity, SwitchEntity):
     """Master switch for the control logic."""
 
     _attr_icon = "mdi:heating-coil"
@@ -48,7 +48,7 @@ class SystemAutomationSwitch(Multi2ZoneEntity):
         self.coordinator.set_automation_enabled(False)
 
 
-class KeepAliveSwitch(Multi2ZoneEntity):
+class KeepAliveSwitch(Multi2ZoneEntity, SwitchEntity):
     """Enable periodic re-assertion of the circuit commands."""
 
     _attr_icon = "mdi:heart-pulse"

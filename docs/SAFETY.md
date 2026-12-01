@@ -4,7 +4,7 @@ This document states where the integration sits in a heating plant's safety
 chain, what it may and may not command, how it behaves when the pieces around
 it fail, and what an installer must verify before it drives a real boiler.
 
-**Status: not validated on real hardware.** The integration is at version 0.1.3,
+**Status: not validated on real hardware.** The integration is at version 0.2.0,
 has been exercised only against the ThermoBench simulator and the Home Assistant
 test harness, and its configuration schema is explicitly still fluid
 (`async_migrate_entry` accepts anything). Treat it as a supervisory controller
@@ -81,15 +81,15 @@ setpoints, or anything not bound in the entry.
 
 ## 4. Failure behaviour as implemented
 
-Honest inventory, version 0.1.3. "Safe" below means "does not create heat
+Honest inventory, version 0.2.0. "Safe" below means "does not create heat
 without demand or flow"; it does not mean "comfortable".
 
 | Failure | Behaviour | Assessment |
 |---|---|---|
 | Boiler ignores `ON` (MANAGED only) | `COMMAND_FAILED` inhibit after `response_timeout_seconds` (120 s default); `binary_sensor.house_boiler_inhibited` on; parity reports | Good |
 | Room request entity unavailable | `REQUEST_UNAVAILABLE` inhibit, demand drops | Good — fails cold |
-| Circuit or boiler entity unavailable | Health `available=False`; boiler state `fault`; rooms inhibited | Honest, but see §6 |
-| Entity state `unknown` after a restart | Treated as "not what I want" and commanded — **including `OFF`** | **Gap.** HA skips service calls to `unavailable` entities but not to available entities whose state is `unknown` |
+| Entity state `unknown` after a restart | No command is issued while the state is unknown or unavailable; the health pass reports the condition | Fixed in 0.2.0 |
+| Entity state unavailable | No command is issued; health `available=False`; boiler state `fault`; rooms inhibited | Fails quiet, and says so |
 | Command never lands | Retried `retry_count` times, then a latched health fault and one conflict event | Good, but latency scales with `command_timeout` — see §5 |
 | Pump feedback disagrees with command | `feedback_mismatch` after `command_timeout`; `binary_sensor.<circuit>_healthy` off | Good if `feedback_entity_id` is configured |
 | Gate faulted or unavailable | Assumed **open** (`effective_open`, [models.py:274](../custom_components/multi2zone_heating/models.py)) | Deliberate, revisited when gates ship |
@@ -230,11 +230,9 @@ after a fault has been fixed.
 - No state persistence: user intent, latches and anti-short-cycle timers are
   in memory only, so a restart resets them and clears alarms silently.
 - `startup_grace` declared but unimplemented (§5).
-- An available entity in state `unknown` is commanded as a mismatch, including
-  `OFF` (§4). Redressed by ADR/0001.
-- The system `Automation` and `Keep-alive` switches render as `unknown`
-  (they are declared without the `SwitchEntity` base class) and their state is
-  not persisted, so the entry value returns after a restart.
+- The `Automation` and `Keep-alive` switches now report `on`/`off` (fixed in
+  0.2.0), but their state is not persisted: toggling them lasts only until the
+  next restart, when the config entry value returns.
 - No gate is configured in the reference installation, so the gate path is
   unexercised in practice; before gates are used, the fail-open assumption in
   §4 must be revisited and validated against the real valve or TRV.

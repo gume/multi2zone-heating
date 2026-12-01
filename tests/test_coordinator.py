@@ -522,3 +522,80 @@ async def test_circuit_run_on_is_not_a_fault_with_external_overrun(hass):
     await hass.async_block_till_done()
 
     assert coordinator.data.circuits["circuit_1"].health_ok is True
+
+
+async def test_unknown_plant_state_is_never_commanded(hass):
+    """An unknown or unavailable state must not be answered with a command.
+
+    This is the restart race: an entity that is available but still `unknown`
+    would otherwise be treated as a mismatch and switched off.
+    """
+
+    hass.states.async_set("climate.living", "heat", {"power_percent": 100})
+    hass.states.async_set("switch.boiler", "unknown")
+    hass.states.async_set("switch.circuit_1", "unknown")
+    hass.states.async_set("switch.gate_1", "unknown")
+
+    turn_on = async_mock_service(hass, "switch", "turn_on")
+    turn_off = async_mock_service(hass, "switch", "turn_off")
+
+    entry, coordinator = await _setup_entry(hass)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    # The engine still decides (here: no delivery, so nothing desired); the
+    # coordinator simply refuses to act on a plant state it cannot read.
+    assert coordinator.data.state.value == "fault"
+    assert turn_on == []
+    assert turn_off == []
+
+
+async def test_unavailable_entity_is_not_commanded(hass):
+    """Same guard for an entity that is explicitly unavailable."""
+
+    hass.states.async_set("climate.living", "heat", {"power_percent": 0})
+    hass.states.async_set("switch.boiler", "on")
+    hass.states.async_set("switch.circuit_1", "unavailable")
+    hass.states.async_set("switch.gate_1", "on")
+
+    turn_on = async_mock_service(hass, "switch", "turn_on")
+    turn_off = async_mock_service(hass, "switch", "turn_off")
+
+    entry, coordinator = await _setup_entry(hass)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert "switch.circuit_1" not in {
+        call.data["entity_id"] for call in turn_on + turn_off
+    }
+
+
+async def test_system_switches_report_on_and_off(hass):
+    """The master and keep-alive switches must not render as `unknown`."""
+
+    hass.states.async_set("climate.living", "heat", {"power_percent": 0})
+    hass.states.async_set("switch.boiler", "off")
+    hass.states.async_set("switch.circuit_1", "off")
+    hass.states.async_set("switch.gate_1", "off")
+
+    entry, coordinator = await _setup_entry(hass)
+    coordinator.set_keep_alive_enabled(True)
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+
+    states = {
+        state.entity_id: state.state for state in hass.states.async_all("switch")
+    }
+    automation = [eid for eid in states if eid.endswith("_automation")]
+    keep_alive = [eid for eid in states if eid.endswith("_keep_alive")]
+    assert len(automation) == 1 and len(keep_alive) == 1
+    assert states[automation[0]] == "on"
+    assert states[keep_alive[0]] == "on"
+
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": automation[0]}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+    assert coordinator.config.automation_enabled is False
+    assert hass.states.get(automation[0]).state == "off"

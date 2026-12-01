@@ -528,6 +528,12 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
         actual = self._is_on(entity_id)
         track = self._commands.get(entity_id)
 
+        if actual is None:
+            # The state is unknown or the entity is unavailable.  Sending a
+            # command would be a guess, and a guess here can switch the plant
+            # off during a restart.  The health pass reports the condition.
+            return
+
         if actual is desired:
             if track is not None:
                 track.acknowledged = True
