@@ -111,6 +111,7 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
         }
         self._commands: dict[str, CommandTrack] = {}
         self._health_faults: dict[str, float] = {}
+        self._missing_warned: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {}
         self._last_gate_command: dict[str, tuple[bool, float]] = {}
         self._gate_entities = {
             gate.entity_id for room in self.config.rooms for gate in room.gates
@@ -318,9 +319,38 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
         for entity_id in (feedback_entity_id, fault_entity_id, ready_entity_id):
             if entity_id and entity_id not in availability_entities:
                 availability_entities.append(entity_id)
-        available = all(
-            self._state(entity_id) is not None for entity_id in availability_entities
-        )
+        # An entity that is not in the state machine at all is a configuration
+        # mistake: warn once and ignore it, so an optional helper that was never
+        # created cannot make the whole device unusable.  An entity that exists
+        # but cannot be read is a real unavailability.
+        absent = [
+            entity_id
+            for entity_id in availability_entities
+            if self.hass.states.get(entity_id) is None
+        ]
+        missing = [
+            entity_id
+            for entity_id in availability_entities
+            if entity_id not in absent and self._state(entity_id) is None
+        ]
+        available = not missing
+        signature = (tuple(absent), tuple(missing))
+        if any(signature) and self._missing_warned.get(key) != signature:
+            self._missing_warned[key] = signature
+            if absent:
+                _LOGGER.warning(
+                    "%s: %s is configured but does not exist; ignoring it",
+                    key,
+                    ", ".join(absent),
+                )
+            if missing:
+                _LOGGER.warning(
+                    "%s: cannot read %s, so it is treated as unavailable",
+                    key,
+                    ", ".join(missing),
+                )
+        elif not any(signature) and self._missing_warned.pop(key, None) is not None:
+            _LOGGER.info("%s: everything it reads is available again", key)
         fault = self._is_on(fault_entity_id) is True
         external_ready = None
         if ready_entity_id:
@@ -341,7 +371,9 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
             external_fault=fault if fault_entity_id else None,
             external_ready=external_ready,
             reason=(
-                "unavailable"
+                f"unavailable:{','.join(missing)}"
+                if missing
+                else "unavailable"
                 if not available
                 else "command_failed"
                 if command_fault is not None

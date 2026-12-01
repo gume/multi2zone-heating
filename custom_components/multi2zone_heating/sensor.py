@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN
 from .coordinator import Multi2ZoneCoordinator
 from .entity import CircuitEntity, ExternalCircuitEntity, Multi2ZoneEntity, RoomEntity
+from .models import BoilerInhibitReason
 
 
 async def async_setup_entry(
@@ -201,11 +202,17 @@ class BoilerInhibitReasonSensor(Multi2ZoneEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        return (
-            self.coordinator.data.boiler.inhibit_reason.value
-            if self.coordinator.data
-            else None
-        )
+        if self.coordinator.data is None:
+            return None
+        boiler = self.coordinator.data.boiler
+        # an unavailable device names the entity that could not be read, so the
+        # reason is actionable instead of just "unavailable"
+        if (
+            boiler.inhibit_reason is BoilerInhibitReason.UNAVAILABLE
+            and boiler.health_reason
+        ):
+            return boiler.health_reason
+        return boiler.inhibit_reason.value
 
 
 class ParityReasonsSensor(Multi2ZoneEntity, SensorEntity):

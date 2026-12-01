@@ -42,7 +42,7 @@
         "data": {
           "name": "Name",
           "mode": "Mode",
-          "switch_entity_id": "Boiler switch",
+          "switch_entity_id": "Boiler switch (managed mode only)",
           "feedback_entity_id": "Feedback (optional)",
           "fault_entity_id": "Fault contact (optional)",
           "ready_entity_id": "Ready contact (optional)",
@@ -53,10 +53,10 @@
         },
         "data_description": {
           "mode": "Managed means this integration drives the boiler. External means another component drives it and the integration only reads feedback.",
-          "switch_entity_id": "Required in managed mode; the switch this integration turns on and off.",
-          "feedback_entity_id": "Optional contact that reports the boiler is actually running.",
-          "fault_entity_id": "Optional contact that reports a boiler fault.",
-          "ready_entity_id": "Optional contact that reports the boiler is ready to run.",
+          "switch_entity_id": "Only used in managed mode. In external mode leave it empty and fill the feedback instead.",
+          "feedback_entity_id": "In external mode this is the entity that shows the boiler running. If it exists but reads unavailable or unknown, the boiler counts as unavailable and every room is inhibited.",
+          "fault_entity_id": "Optional. An entity that does not exist is ignored with a warning. An entity that exists but cannot be read makes the boiler unavailable.",
+          "ready_entity_id": "Optional. Ready means this entity is on. An entity that does not exist is ignored with a warning; one that exists but cannot be read makes the boiler unavailable, which inhibits every room.",
           "min_on_seconds": "Minimum run time before the boiler may be switched off.",
           "min_off_seconds": "Minimum rest time before the boiler may be switched on again.",
           "off_delay_seconds": "How long demand must stay absent before switching the boiler off."

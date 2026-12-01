@@ -87,6 +87,11 @@ off_delay_seconds: 60
 response_timeout_seconds: 120
 ```
 
+Both templates have to exist before you point the configuration at them. Until
+then leave the fields empty: since 0.2.2 an entity that does not exist is logged
+once and ignored, but an entity that exists and reads `unknown` still makes the
+boiler unavailable.
+
 `ready_entity_id` is the important one. It is positive logic: ready when the
 entity is **on**. While DHW charges, the circuits receive no heat, and without
 this boundary every charge cycle would look like a delivery failure:

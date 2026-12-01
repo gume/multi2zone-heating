@@ -226,6 +226,7 @@ class BoilerInhibitedBinarySensor(Multi2ZoneEntity, BinarySensorEntity):
         boiler = self.coordinator.data.boiler
         return {
             "reason": boiler.inhibit_reason.value,
+            "health_reason": boiler.health_reason,
             "mode": boiler.mode.value,
             "demand": boiler.demand,
             "active": boiler.active,

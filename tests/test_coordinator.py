@@ -599,3 +599,106 @@ async def test_system_switches_report_on_and_off(hass):
 
     assert coordinator.config.automation_enabled is False
     assert hass.states.get(automation[0]).state == "off"
+
+
+async def test_absent_optional_helper_is_ignored_with_a_warning(hass, caplog):
+    """An optional contact that was never created must not stop the heating.
+
+    This is the trap: `ready` is optional in the form, so pointing it at a
+    template that does not exist yet has to be a warning, not a shutdown.
+    """
+
+    import logging
+
+    options = _options()
+    options["boiler"]["mode"] = "external"
+    options["boiler"]["feedback_entity_id"] = "binary_sensor.heater"
+    options["boiler"]["ready_entity_id"] = "binary_sensor.heating_ready"
+
+    hass.states.async_set("binary_sensor.heater", "on")
+    hass.states.async_set("climate.living", "heat", {"power_percent": 100})
+    hass.states.async_set("switch.boiler", "on")
+    hass.states.async_set("switch.circuit_1", "on")
+    hass.states.async_set("switch.gate_1", "on")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"system_name": "Home"}, options=options
+    )
+    entry.add_to_hass(hass)
+    with caplog.at_level(logging.WARNING):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+
+    boiler = coordinator.data.boiler
+    assert boiler.inhibited is False
+    assert boiler.health_ok is True
+    assert coordinator.data.rooms["living"].inhibit_reason is InhibitReason.NONE
+    assert any(
+        "binary_sensor.heating_ready" in record.getMessage()
+        and "does not exist" in record.getMessage()
+        for record in caplog.records
+        if record.levelno >= logging.WARNING
+    )
+
+
+async def test_external_boiler_needs_only_feedback(hass):
+    """External mode: no switch, no fault, no ready. Feedback alone is enough."""
+
+    options = _options()
+    options["boiler"]["mode"] = "external"
+    options["boiler"].pop("switch_entity_id")
+    options["boiler"]["feedback_entity_id"] = "binary_sensor.heater"
+
+    hass.states.async_set("binary_sensor.heater", "on")
+    hass.states.async_set("climate.living", "heat", {"power_percent": 100})
+    hass.states.async_set("switch.circuit_1", "on")
+    hass.states.async_set("switch.gate_1", "on")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"system_name": "Home"}, options=options
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+
+    boiler = coordinator.data.boiler
+    assert boiler.active is True
+    assert boiler.inhibited is False
+    assert coordinator.data.rooms["living"].inhibit_reason is InhibitReason.NONE
+
+
+async def test_unknown_feedback_poisons_the_boiler_and_says_so(hass, caplog):
+    """A reading of `unknown` is not `off`: it makes the device unavailable."""
+
+    import logging
+
+    options = _options()
+    options["boiler"]["mode"] = "external"
+    options["boiler"].pop("switch_entity_id")
+    options["boiler"]["feedback_entity_id"] = "binary_sensor.heater"
+
+    hass.states.async_set("binary_sensor.heater", "unknown")
+    hass.states.async_set("climate.living", "heat", {"power_percent": 100})
+    hass.states.async_set("switch.circuit_1", "on")
+    hass.states.async_set("switch.gate_1", "on")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"system_name": "Home"}, options=options
+    )
+    entry.add_to_hass(hass)
+    with caplog.at_level(logging.WARNING):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+
+    boiler = coordinator.data.boiler
+    assert boiler.inhibited is True
+    assert "binary_sensor.heater" in (boiler.health_reason or "")
+    assert coordinator.data.rooms["living"].inhibit_reason is InhibitReason.BOILER_FAULT
+    assert any(
+        "binary_sensor.heater" in record.getMessage()
+        for record in caplog.records
+        if record.levelno >= logging.WARNING
+    )
