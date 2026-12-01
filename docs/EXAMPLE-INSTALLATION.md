@@ -146,12 +146,19 @@ It has one thermostat for the circuit and five temperature probes:
 | Lab | `sensor.temperature_humidity_sensor_d281_temperature` |
 | Bathroom BF | `sensor.bth01_1223_temperature` |
 | Boiler room | `sensor.bth01_f4fe_temperature` |
-| Garage | `sensor.bth01_6f31_temperature` and `sensor.temperature_humidity_sensor_e9ad_temperature` |
+| Garage | `sensor.bth01_6f31_temperature` |
 | Entrance hall | `sensor.0xa4c138140a7fedfa_temperature` |
+| Dining room | `sensor.temperature_humidity_sensor_e9ad_temperature` |
 
 Multi2Zone needs one request source per zone, so the zone is `bf_floor` and the
-five probes are card facts. If you later put a thermostat on the lab or the
-garage, that becomes its own room and its own demand.
+probes are card facts. If you later put a thermostat on the lab or the garage,
+that becomes its own room and its own demand.
+
+The **dining room** is the exception that belongs on the diagram rather than in
+a bubble: it has floor heating only and no thermostat, so it draws as its own
+room card through the circuit's `rooms` list, with a temperature and no demand
+of its own. That is what `circuits.bf.rooms` is for — a room that is part of the
+plant but not part of the system.
 
 ### More climates than zones
 
@@ -271,6 +278,8 @@ circuits:
     switch: switch.heatpumpsn_controller_floor_heating
     flow_temp: sensor.temperaturesensor_28_ff64_1e9f_9836
     return_temp: sensor.temperaturesensor_28_ff64_1e93_be20
+    rooms:
+      - bf_dining
     mixer:
       position: sensor.heatpumpsn_controller_mixer_position
       temperature: sensor.heatpumpsn_controller_mixer_forward_temperature
@@ -290,8 +299,11 @@ rooms:
       - sensor.bth01_1223_temperature
       - sensor.bth01_f4fe_temperature
       - sensor.bth01_6f31_temperature
-      - sensor.temperature_humidity_sensor_e9ad_temperature
       - sensor.0xa4c138140a7fedfa_temperature
+  bf_dining:
+    name: Dining room
+    temperature: sensor.temperature_humidity_sensor_e9ad_temperature
+    emitter_label: Floor
   mf_bath:
     name: Bathroom MF
     climate: climate.thermostat_bathroom_mf_radiator
@@ -342,16 +354,7 @@ Notes on your entities:
   sit in the BF bubble, so a hung encoder is visible next to the controller's
   own dead-reckoned position.
 
-## 8. Open points
-
-**Two probes in the garage.** Your description names `bth01_6f31` for the garage
-and the fourteenth probe, `temperature_humidity_sensor_e9ad`, is also the garage.
-Both are on the card as facts of `bf_floor`; tell me which one is the real
-reading and I will keep that one and drop the other.
-
-**Cooling stays outside.** The AC thermostats are facts on the card only.
-
-## 9. What this integration does not do here
+## 8. What this integration does not do here
 
 - No mixer control and no floor setpoint — the controller owns both.
 - No DHW modelling. The ready sensor is the whole boundary; the integration does
@@ -362,7 +365,7 @@ reading and I will keep that one and drop the other.
   feedback, because three pumps on one manifold make power ambiguous.
 - No staging, no weather compensation, no modulation, no cooling.
 
-## 10. Watch-outs specific to this house
+## 9. Watch-outs specific to this house
 
 - **Two owners for one switch.** See §2: disable the keep-alive automations for
   any circuit the integration manages.
