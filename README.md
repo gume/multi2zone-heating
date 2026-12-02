@@ -216,6 +216,18 @@ The Lovelace card lives in
 It reads the `multi2zone_heating/system` websocket command and subscribes to
 `multi2zone_heating_updated` events.
 
+## Brand images
+
+`custom_components/multi2zone_heating/brand/` carries `icon.png` (256x256),
+`logo.png` (512x256) and their `dark_` variants, which Home Assistant picks up
+without any configuration. The mark is a house outline around the manifold the
+card draws: orange supply, blue return, three loops.
+
+The wordmark is set in DejaVu Sans, the metric twin of the Verdana used in the
+`HomeNET Pumper` schematic title block. If you have the real logotype, replacing
+`logo.png` and `dark_logo.png` is enough; the icons carry no text on purpose,
+because nothing is legible at 32 px.
+
 ## Development
 
 ```bash
