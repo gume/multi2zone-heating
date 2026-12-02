@@ -840,3 +840,37 @@ def test_demand_filter_defaults_stay_short():
     timings = Timings()
     assert timings.demand_debounce == 5.0
     assert timings.demand_hold == 30.0
+
+
+async def test_automation_switch_survives_a_restart(hass):
+    """The master switch is the user's, so a restart must not turn it back on."""
+
+    hass.states.async_set(
+        "climate.living",
+        "heat",
+        {"power_percent": 100, "current_temperature": 18, "temperature": 21},
+    )
+    hass.states.async_set("switch.boiler", "on")
+    hass.states.async_set("switch.circuit_1", "on")
+    hass.states.async_set("switch.gate_1", "on")
+
+    entry, coordinator = await _setup_entry(hass)
+    await hass.async_block_till_done()
+    assert coordinator.config.automation_enabled is True
+
+    switch = hass.data["entity_components"]["switch"].get_entity(
+        "switch.home_automation"
+    )
+    await switch.async_turn_off()
+    await hass.async_block_till_done()
+    assert coordinator.config.automation_enabled is False
+
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    reloaded = hass.data[DOMAIN][entry.entry_id]
+    assert reloaded.config.automation_enabled is False
+    assert hass.states.get("switch.home_automation").state == "off"
+    # the first evaluation after the restart must already know it is off
+    assert reloaded.data.rooms["living"].demand is False
+    assert reloaded.data.boiler.desired_on is False

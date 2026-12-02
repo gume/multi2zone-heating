@@ -163,7 +163,9 @@ backend is the default.
 
 System:
 
-- `switch.<system>_automation`
+- `switch.<system>_automation` — the master switch.  Its position is stored in
+  `.storage/multi2zone_heating.<entry_id>`, so a restart resumes with the switch
+  where you left it instead of running the system once to find out
 - `switch.<system>_keep_alive`
 - `number.<system>_keep_alive_interval`
 - `binary_sensor.<system>_boiler_inhibited`

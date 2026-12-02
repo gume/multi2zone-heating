@@ -40,6 +40,7 @@ async def async_setup_entry(hass: "HomeAssistant", entry: "ConfigEntry") -> bool
     async_register_websocket_api(hass)
 
     coordinator = Multi2ZoneCoordinator(hass, entry)
+    await coordinator.async_load_switches()
     await coordinator.async_config_entry_first_refresh()
     await coordinator.async_start()
 

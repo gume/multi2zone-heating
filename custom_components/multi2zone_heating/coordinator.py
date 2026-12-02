@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from typing import Any
 
@@ -22,10 +22,12 @@ from homeassistant.const import (
 )
 from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .config import keep_alive_options, parse_system
 from .const import (
+    CONF_AUTOMATION_ENABLED,
     CONF_FEEDBACK_ENTITY,
     CONF_FAULT_ENTITY,
     CONF_GATES,
@@ -41,6 +43,16 @@ from .const import (
     EVENT_PARITY,
     EVENT_UPDATED,
 )
+
+_STORAGE_VERSION = 1
+
+
+def _storage_key(entry: ConfigEntry) -> str:
+    """One store per config entry, so two systems do not share switches."""
+
+    return f"{DOMAIN}.{entry.entry_id}"
+
+
 from .engine import evaluate
 from .models import (
     BoilerInput,
@@ -116,6 +128,8 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
         self._gate_entities = {
             gate.entity_id for room in self.config.rooms for gate in room.gates
         }
+        self._runtime: dict[str, Any] = {}
+        self._store: Store[dict[str, Any]] | None = None
         self._unsubscribers: list[Any] = []
         self._keep_alive_unsub: Any | None = None
         self._last_parity: tuple[str, ...] = ()
@@ -133,6 +147,25 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
     # ------------------------------------------------------------------
     # Lifecycle
     # ------------------------------------------------------------------
+    async def async_load_switches(self) -> None:
+        """Restore the switches that are the user's, not the configuration's.
+
+        A switch that only lives in memory forgets itself on every restart,
+        which matters most for the master switch: if automation was off, a
+        restart must not run the system for one evaluation before the entity
+        restores its own state.  Reading it before the first pass avoids that
+        window entirely.
+        """
+
+        self._store = Store(self.hass, _STORAGE_VERSION, _storage_key(self.entry))
+        stored = await self._store.async_load()
+        if not isinstance(stored, dict):
+            stored = {}
+        self._runtime = dict(stored)
+        enabled = stored.get(CONF_AUTOMATION_ENABLED)
+        if isinstance(enabled, bool):
+            self.config = replace(self.config, automation_enabled=enabled)
+
     async def async_start(self) -> None:
         """Start listening to referenced entities."""
 
@@ -860,10 +893,17 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
                 self._health_faults.pop(key, None)
 
     def set_automation_enabled(self, enabled: bool) -> None:
-        from dataclasses import replace
-
+        if self.config.automation_enabled == enabled:
+            return
         self.config = replace(self.config, automation_enabled=enabled)
+        self.hass.async_create_task(self._async_save_switches())
         self.hass.async_create_task(self.async_request_refresh())
+
+    async def _async_save_switches(self) -> None:
+        if self._store is None:
+            return
+        self._runtime[CONF_AUTOMATION_ENABLED] = self.config.automation_enabled
+        await self._store.async_save(self._runtime)
 
     def set_keep_alive_enabled(self, enabled: bool) -> None:
         self.options.keep_alive_enabled = enabled
