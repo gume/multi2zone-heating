@@ -307,8 +307,9 @@ rooms:
   bf_floor:
     name: Bottom floor
     climate: climate.thermostat_floor
-    temperature: sensor.temperature_humidity_sensor_d281_temperature
+    emitter_label: floor
     entities:
+      - sensor.temperature_humidity_sensor_d281_temperature
       - sensor.bth01_1223_temperature
       - sensor.bth01_f4fe_temperature
       - sensor.bth01_6f31_temperature
@@ -363,6 +364,9 @@ Notes on your entities:
   rides along as a fact in the BF bubble instead of being misread as a position;
 - `entity_prefix` only strips the prefix from bubble titles, it does not change
   which entity is read;
+- `temperature:` is the fallback reading for a room **without** a climate, so
+  `bf_floor`'s Lab probe rides in `entities` instead: the room draws the
+  thermostat's own `current_temperature`;
 - `mixer_position_age` and the independent `mixermeter_bmi160_mixer_value` both
   sit in the BF bubble, so a hung encoder is visible next to the controller's
   own dead-reckoned position.
