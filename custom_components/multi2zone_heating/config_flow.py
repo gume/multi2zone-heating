@@ -45,6 +45,7 @@ from .const import (
     CONF_REQUEST_ATTRIBUTE,
     CONF_REQUEST_ENTITY,
     CONF_REQUEST_INVERT,
+    CONF_REQUEST_SOURCE,
     CONF_REQUEST_KIND,
     CONF_REQUEST_THRESHOLD,
     CONF_RESPONSE_TIMEOUT,
@@ -67,6 +68,7 @@ BOILER_MODES = ["managed", "external"]
 CIRCUIT_MODES = ["managed", "external"]
 OVERRUN_MODES = ["managed", "external", "none"]
 REQUEST_KINDS = ["climate", "switch", "binary_sensor", "input_boolean", "valve"]
+REQUEST_SOURCES = ["climate", "switch"]
 INHIBIT_BACKENDS = ["switch", "vtherm_api", "auto"]
 
 ENTITY_SWITCH = selector.EntitySelector(
@@ -179,6 +181,7 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
         self._options: dict[str, Any] = {}
         self._selected_circuit: dict[str, Any] | None = None
         self._selected_room: dict[str, Any] | None = None
+        self._pending_room: dict[str, Any] | None = None
         self._selected_gate: dict[str, Any] | None = None
         self._room_for_gate: dict[str, Any] | None = None
         self._blocked_circuit_rooms: list[str] = []
@@ -470,25 +473,27 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             name = user_input[CONF_NAME].strip()
             room_id = room.get(CONF_ID) or slugify(name)
-            existing = [
-                r
-                for r in self._options.get(CONF_ROOMS, [])
-                if r.get(CONF_ID) != room_id
-            ]
-            entry = {
+            source = user_input.get(CONF_REQUEST_SOURCE, "climate")
+            pending = {
                 **room,
                 **user_input,
                 CONF_ID: room_id,
                 CONF_NAME: name,
+                CONF_REQUEST_SOURCE: source,
                 CONF_GATES: room.get(CONF_GATES, []),
             }
-            self._options[CONF_ROOMS] = [*existing, entry]
-            self._selected_room = None
-            return await self.async_step_rooms()
+            if source == "switch":
+                # One source per room: nothing left here that could be read as
+                # a second answer.
+                pending[CONF_REQUEST_ENTITY] = ""
+                pending[CONF_REQUEST_KIND] = "switch"
+                self._store_room(pending)
+                return await self.async_step_rooms()
+            self._pending_room = pending
+            return await self.async_step_room_thermostat()
 
-        # Empty means the room is driven by its own heat-request switch.
-        request_key = vol.Optional(
-            CONF_REQUEST_ENTITY, default=room.get(CONF_REQUEST_ENTITY, "")
+        source_default = (
+            "climate" if room.get(CONF_REQUEST_SOURCE) != "switch" else "switch"
         )
         schema_dict: dict[Any, Any] = {
             vol.Required(CONF_NAME, default=room.get(CONF_NAME, "")): str,
@@ -497,22 +502,9 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
                 default=room.get(CONF_CIRCUIT)
                 or (circuit_options[0]["value"] if circuit_options else ""),
             ): _select_options(circuit_options),
-            request_key: ENTITY_REQUEST,
             vol.Required(
-                CONF_REQUEST_KIND, default=room.get(CONF_REQUEST_KIND, "climate")
-            ): _select(REQUEST_KINDS, "request_kind"),
-            vol.Optional(
-                CONF_REQUEST_ATTRIBUTE,
-                default=room.get(CONF_REQUEST_ATTRIBUTE, ""),
-            ): str,
-            vol.Optional(
-                CONF_REQUEST_THRESHOLD,
-                default=room.get(CONF_REQUEST_THRESHOLD, 0),
-            ): _number(0, 100, 1),
-            vol.Optional(
-                CONF_REQUEST_INVERT,
-                default=room.get(CONF_REQUEST_INVERT, False),
-            ): selector.BooleanSelector(),
+                CONF_REQUEST_SOURCE, default=source_default
+            ): _select(REQUEST_SOURCES, "request_source"),
             vol.Optional(
                 CONF_DELIVERY_TIMEOUT,
                 default=room.get(CONF_DELIVERY_TIMEOUT, 300),
@@ -529,6 +521,64 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="room_form", data_schema=vol.Schema(schema_dict)
         )
+
+    async def async_step_room_thermostat(
+        self, user_input: dict[str, Any] | None = None
+    ):
+        """Ask which thermostat asks for heat, when the room has one."""
+
+        room = self._pending_room or {}
+        if room is None:
+            return await self.async_step_room_form()
+
+        if user_input is not None:
+            entity = (user_input.get(CONF_REQUEST_ENTITY) or "").strip()
+            if entity:
+                self._store_room(
+                    {
+                        **room,
+                        **user_input,
+                        CONF_REQUEST_ENTITY: entity,
+                        CONF_REQUEST_SOURCE: "climate",
+                    }
+                )
+                return await self.async_step_rooms()
+
+        schema_dict: dict[Any, Any] = {
+            vol.Required(
+                CONF_REQUEST_ENTITY, default=room.get(CONF_REQUEST_ENTITY, "")
+            ): ENTITY_REQUEST,
+            vol.Required(
+                CONF_REQUEST_KIND, default=room.get(CONF_REQUEST_KIND, "climate")
+            ): _select(REQUEST_KINDS, "request_kind"),
+            vol.Optional(
+                CONF_REQUEST_ATTRIBUTE,
+                default=room.get(CONF_REQUEST_ATTRIBUTE, ""),
+            ): str,
+            vol.Optional(
+                CONF_REQUEST_THRESHOLD,
+                default=room.get(CONF_REQUEST_THRESHOLD, 0),
+            ): _number(0, 100, 1),
+            vol.Optional(
+                CONF_REQUEST_INVERT,
+                default=room.get(CONF_REQUEST_INVERT, False),
+            ): selector.BooleanSelector(),
+        }
+        return self.async_show_form(
+            step_id="room_thermostat", data_schema=vol.Schema(schema_dict)
+        )
+
+    def _store_room(self, entry: dict[str, Any]) -> None:
+        """Replace the room with this id and leave the room list."""
+
+        existing = [
+            r
+            for r in self._options.get(CONF_ROOMS, [])
+            if r.get(CONF_ID) != entry[CONF_ID]
+        ]
+        self._options[CONF_ROOMS] = [*existing, entry]
+        self._selected_room = None
+        self._pending_room = None
 
     # ------------------------------------------------------------------
     # Gates

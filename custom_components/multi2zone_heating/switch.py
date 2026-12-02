@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import DOMAIN
 from .coordinator import Multi2ZoneCoordinator
@@ -88,18 +90,43 @@ class RoomHeatingSwitch(RoomEntity, SwitchEntity):
         self.async_write_ha_state()
 
 
-class RoomHeatRequestSwitch(RoomEntity, SwitchEntity):
-    """Heat demand switch a room thermostat operates.
+class RoomHeatRequestSwitch(RoomEntity, RestoreEntity, SwitchEntity):
+    """The room's switch, in whichever of its two roles applies.
 
-    It is the room's request source when the room has no external request
-    entity: on means the room asks for heat.  A VTherm (or a generic
-    thermostat) uses it as its heater switch.
+    A room asks for heat either through a thermostat or through this switch, and
+    never both.  When the room has a thermostat, this switch is only the plug
+    that thermostat cycles to express its duty cycle: the integration reads the
+    thermostat and never this entity, so its on/off history is regulation, not a
+    request.  When the room has no thermostat, this switch *is* the heat request
+    and is read on every cycle.
+
+    ``role`` says which one it is, and the name follows: a switch nobody reads
+    should not be called a heat request.  The unique id keeps the historical
+    ``heat_request`` key so an installed thermostat keeps finding its underlying
+    switch.
     """
 
     _attr_icon = "mdi:heat-wave"
 
     def __init__(self, coordinator: Multi2ZoneCoordinator, room_id: str) -> None:
-        super().__init__(coordinator, room_id, "heat_request", "Heat request")
+        room = coordinator.config.rooms_by_id[room_id]
+        self._is_source = room.request_entity_id is None
+        super().__init__(
+            coordinator,
+            room_id,
+            "heat_request",
+            "Heat request" if self._is_source else "Virtual heater",
+        )
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self._is_source:
+            # A request must start clean: after a restart nothing asks for heat
+            # until a thermostat says so.
+            return
+        last_state = await self.async_get_last_state()
+        if last_state is not None and last_state.state == STATE_ON:
+            self.coordinator.heat_request[self.room_id] = True
 
     @property
     def is_on(self) -> bool:
@@ -107,18 +134,10 @@ class RoomHeatRequestSwitch(RoomEntity, SwitchEntity):
 
     @property
     def extra_state_attributes(self) -> dict:
-        """Say whether this switch is the demand source or only an actuator.
-
-        A room with an external request entity never reads this switch, so
-        toggling it does nothing.  Leaving that unwritten invites the reader to
-        think the room is not asking for heat while it is.
-        """
-
-        room = self.coordinator.config.rooms_by_id.get(self.room_id)
-        source = room.request_entity_id if room else None
         return {
-            "used_as_request_source": source is None,
-            "request_source": source or self.entity_id,
+            "role": "request source" if self._is_source else "actuator",
+            "read_as_request": self._is_source,
+            "request_source": self.room.request_entity_id or self.entity_id,
         }
 
     async def async_turn_on(self, **kwargs) -> None:

@@ -11,6 +11,9 @@
     },
     "abort": {
       "already_configured": "A system with this name already exists."
+    },
+    "error": {
+      "room_requires_thermostat": "A room asks for heat through its thermostat. Pick the climate entity (or switch, or binary sensor) that does it for this room."
     }
   },
   "options": {
@@ -19,7 +22,8 @@
       "external_boiler_requires_state": "An external boiler needs a feedback or switch entity.",
       "managed_circuit_requires_switch": "A managed circuit needs a switch entity.",
       "external_circuit_requires_state": "An external circuit needs a state or switch entity.",
-      "circuit_in_use": "This circuit still has rooms: {rooms}. Move or remove them first."
+      "circuit_in_use": "This circuit still has rooms: {rooms}. Move or remove them first.",
+      "room_requires_thermostat": "A room asks for heat through its thermostat. Pick the climate entity (or switch, or binary sensor) that does it for this room."
     },
     "abort": {
       "no_managed_circuits": "Add a managed circuit before adding a room."
@@ -102,25 +106,18 @@
       },
       "room_form": {
         "title": "Room",
-        "description": "Leave the request entity empty to drive the room from its own heat-request switch, which is what a VTherm operates. Gates are optional heat blockers managed by this integration.",
+        "description": "A room asks for heat in exactly one way. Choose that way; the next step asks for the thermostat only if you picked the climate.",
         "data": {
           "name": "Name",
           "circuit_id": "Circuit",
-          "request_entity_id": "Thermostat / request entity",
-          "request_kind": "Request source kind",
-          "request_attribute": "Request attribute (optional)",
-          "request_threshold": "Request threshold",
-          "request_invert": "Invert request",
+          "request_source": "Heat request comes from",
           "delivery_timeout": "Delivery timeout (s)",
           "enabled_by_default": "Enabled by default",
           "inhibit_backend": "Inhibition backend"
         },
         "data_description": {
           "circuit_id": "Only managed circuits can carry rooms.",
-          "request_entity_id": "The thermostat, switch or sensor that asks for heat in this room. Leave empty to use the room's own heat-request switch.",
-          "request_attribute": "Read this attribute instead of the state; leave empty to use the entity state.",
-          "request_threshold": "Numeric request sources count as on above this value.",
-          "request_invert": "Treat an off state as a request for heat.",
+          "request_source": "A climate entity: the room's VTherm (or another thermostat) is read, and the room's heat-request switch becomes a passive actuator. This room's heat-request switch: the switch the integration creates is read, and no thermostat is consulted.",
           "delivery_timeout": "How long a request may go without heat before the room is inhibited.",
           "inhibit_backend": "Switch: expose an inhibition switch for VTherm. VTherm API: call VTherm directly (future)."
         }
@@ -177,6 +174,24 @@
         "data_description": {
           "keep_alive_interval": "How often to re-send turn-on.",
           "keep_alive_targets": "Circuits: managed circuit switches only. Circuits and boiler: also the boiler. All managed: circuits, boiler and gates."
+        }
+      },
+      "room_thermostat": {
+        "title": "Room thermostat",
+        "description": "Which entity asks for heat in this room? Normally the room's VTherm. With a climate entity the integration reads the demand it computes, so a VTherm that modulates still asks continuously instead of switching the plant on and off with its duty cycle.",
+        "data": {
+          "request_entity_id": "Thermostat entity",
+          "request_kind": "How to read it",
+          "request_attribute": "Attribute (optional)",
+          "request_threshold": "Threshold",
+          "request_invert": "Invert"
+        },
+        "data_description": {
+          "request_entity_id": "The climate entity that asks for heat, normally the room's VTherm. A switch or binary sensor works too if your thermostat only exposes on/off.",
+          "request_kind": "climate reads power_percent or hvac_action; switch and binary_sensor read on/off.",
+          "request_attribute": "Read this attribute instead of the state. Leave empty to use the entity state.",
+          "request_threshold": "Numeric sources count as asking above this value.",
+          "request_invert": "Treat off as asking for heat."
         }
       }
     }
@@ -237,6 +252,10 @@
         "circuits_and_boiler": "Circuits and boiler",
         "all_managed": "All managed outputs"
       }
+    },
+    "request_source": {
+      "climate": "A climate entity asks for heat",
+      "switch": "This room's heat-request switch asks"
     }
   }
 }

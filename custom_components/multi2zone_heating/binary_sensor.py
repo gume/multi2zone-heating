@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -63,12 +65,29 @@ class RoomDemandBinarySensor(RoomEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict:
+        """Show what the thermostat asks and how it became a demand.
+
+        ``request`` is the thermostat's own answer; ``demand`` (the state) is
+        what the plant honours after enable, inhibition, health, debounce and
+        hold.  The two differ by design, so both are published.
+        """
+
         decision = self.room_decision
         if decision is None:
             return {}
+        timings = self.coordinator.config.timings
+        latch = self.coordinator.state.rooms.get(self.room_id)
+        hold_remaining = 0.0
+        if latch is not None and latch.last_demand_at is not None:
+            held = timings.demand_hold - (time.monotonic() - latch.last_demand_at)
+            hold_remaining = round(max(0.0, held), 1)
         return {
             "request": decision.request,
+            "request_source": self.room.request_entity_id,
             "wants_heat": decision.wants_heat,
+            "demand_debounce": timings.demand_debounce,
+            "demand_hold": timings.demand_hold,
+            "hold_remaining": hold_remaining,
             "gate_open_effective": decision.gate_open_effective,
             "state": decision.state.value,
         }

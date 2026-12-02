@@ -118,10 +118,11 @@ template:
 
 ## 5. Rooms
 
-Eight heating thermostats, one per zone. The room's `heat_request` switch is
-created by the integration and is what VTherm must operate as its heater; point
-the room's request source at the VTherm entity so demand survives a restart with
-the thermostat's own intent rather than the integration's memory (see ADR 0001).
+Eight heating thermostats, one per zone. Each room asks for heat through its
+VTherm (`Heat request comes from: a climate entity`). The integration still
+creates the room's switch, which VTherm needs as its heater, but with a climate
+selected that switch is a passive `Virtual heater` — nothing reads it, so its
+on/off history is VTherm's duty cycle and not a request.
 
 | Floor | Room id | Name | Request source | Temperature |
 |---|---|---|---|---|
@@ -167,8 +168,8 @@ thermostats, and a router proxy that presents AC and radiator as one room
 climate. None of that changes the heating model.
 
 Multi2Zone cares about exactly one class of climate entity: the heating
-thermostat that drives the room's `heat_request` switch — the `*_radiator` and
-`floor` entities in the table above. Cooling is not part of this integration at
+thermostat that asks for heat in the room — the `*_radiator` and `floor` entities
+in the table above. Cooling is not part of this integration at
 all, and the AC keeps running on its own thermostat and router.
 
 What follows from that:
@@ -188,39 +189,51 @@ What follows from that:
       - climate.thermostat_marcell_ac
   ```
 
-### One path per room, not two
+### One way to ask, per room
 
-The heat-request switch and the request entity are two directions of the same
-link, and **one direction is enough**:
+A room asks for heat in exactly one way, and the room form makes you choose:
 
-| | multi2zone reads | the thermostat drives | use when |
-|---|---|---|---|
-| **A** | `climate.<room>_radiator` | whatever it already drives | the thermostat publishes `power_percent` or `hvac_action` — the normal case |
-| **B** | its own `switch.<room>_heat_request` | that switch | the thermostat is a plain switch thermostat with no percentage, or you want the switch to be the single source |
+| Heat request comes from | what the integration reads | the room's own switch |
+|---|---|---|
+| **A climate entity** | the thermostat's own answer: `power_percent` (a VTherm's computed demand), else `hvac_action`, else `current < target` | exists as `Virtual heater`, read by nobody. It is the plug the thermostat cycles. |
+| **This room's heat-request switch** | the switch itself, every cycle | is the request. Nothing else is consulted. |
 
-In A the heat-request switch is written by VTherm and read by nobody, so it is
-only a visible actuator. In B the climate is not consulted at all. Configuring
-both is not a cross and does no harm — A wins, because a room with a request
-entity never looks at its switch — but it is redundant, and it is exactly what
-makes this look like a loop.
+In your house every room is **a climate entity** — the eight `*_radiator` and
+`floor` VTherms. The switch is there only because VTherm cannot regulate without
+something to switch, and that is why it toggles: VTherm turns a 32 % demand into
+96 s on, 204 s off, on a five-minute cycle. Nothing reads that. Your plant is
+switched by the circuits and the gates.
 
-The switch check belongs to **B**: if you wire VTherm to
-`switch.<room>_heat_request`, watch that switch once while the room calls for
-heat. If it does not follow the thermostat, the room asks, the thermostat is
-satisfied, and the circuit never sees the demand.
+Use **the switch** only for a room whose thermostat is a plain relay with no
+percentage to publish, or where the switch is driven by something other than a
+thermostat.
 
-Prefer A: the switch's memory is volatile, so after a restart it starts `off`
-until VTherm re-asserts it, while VTherm's own intent survives and is what
-multi2zone reads in A (see ADR 0001).
+### Request and demand are different words on purpose
 
-In A the switch reports `used_as_request_source: false` and names the
-`request_source` entity, so a room can be heating while its switch reads off.
-That is not a fault: the room's `Demand`, `Heating active` and `State` sensors
-are the truth.
+The chain per room is:
 
-The attic (`sensor.temperature_humidity_sensor_50da_temperature`) is unheated:
-leave it out of the system, or add it to the card only as a room with a
-`temperature` and no `climate`.
+`Request` (what the thermostat says) → `Demand` (what the plant honours) → `Heating active` (a gate is really open)
+
+`Demand` is not a copy of the request. It is the request after four filters:
+
+- the room is enabled, and the automation switch is on;
+- the room is not inhibited, and its path is healthy (boiler ready, circuit and
+  probes readable);
+- the **rising edge is delayed** by `demand_debounce` (30 s), so a thermostat
+  that blips does not start the plant;
+- the **falling edge is held** for `demand_hold` (120 s), so a room that stops
+  asking for a moment does not stop the boiler.
+
+Both numbers are on the `Demand` entity as `demand_debounce`, `demand_hold` and
+`hold_remaining`, and the thermostat's own answer is there as `request`. So
+`Demand: on` with `request: false` means the hold has not expired yet — not a
+disagreement.
+
+With a VTherm the request stays on for as long as the room needs any heat, at any
+percentage. `Demand` therefore stays on through the off part of the duty cycle.
+That is the intended behaviour for a boiler: the plant does not follow the
+modulation, the emitter does.
+
 
 ## 6. Timings
 

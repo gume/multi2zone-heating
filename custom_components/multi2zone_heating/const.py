@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "multi2zone_heating"
 NAME = "Multi2Zone Heating"
-VERSION = "0.2.3"
+VERSION = "0.3.0"
 
 CONF_SYSTEM_NAME = "system_name"
 CONF_BOILER = "boiler"
@@ -21,6 +21,7 @@ CONF_STATE_ENTITY = "state_entity_id"
 CONF_FEEDBACK_ENTITY = "feedback_entity_id"
 CONF_FAULT_ENTITY = "fault_entity_id"
 CONF_READY_ENTITY = "ready_entity_id"
+CONF_REQUEST_SOURCE = "request_source"
 CONF_REQUEST_ENTITY = "request_entity_id"
 CONF_REQUEST_KIND = "request_kind"
 CONF_REQUEST_ATTRIBUTE = "request_attribute"

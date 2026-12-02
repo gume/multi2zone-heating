@@ -271,9 +271,13 @@ async def test_websocket_system_payload(hass, hass_ws_client):
     assert result["rooms"][0]["demand"] is True
     assert result["circuits"][0]["id"] == "circuit_1"
     assert result["entities"]["state"]
-    assert result["rooms"][0]["entities"]["heat_request"] == (
-        "switch.living_room_heat_request"
+    assert result["rooms"][0]["entities"]["demand"] == (
+        "binary_sensor.living_room_demand"
     )
+    # The room's switch is not part of the payload: for a room with a
+    # thermostat it is an actuator, and showing it next to the request invited
+    # exactly the confusion it has no answer to.
+    assert "heat_request" not in result["rooms"][0]["entities"]
 
 
 async def test_entities_and_diagnostics(hass):
@@ -704,27 +708,67 @@ async def test_unknown_feedback_poisons_the_boiler_and_says_so(hass, caplog):
     )
 
 
-async def test_heat_request_switch_says_whether_it_is_used(hass):
-    """With a request entity the switch is an actuator nobody reads."""
+async def test_room_switch_role_follows_the_request_source(hass):
+    """With a thermostat the room's switch is an actuator, not a request."""
 
     hass.states.async_set(
         "climate.living",
         "heat",
-        {"power_percent": 100, "current_temperature": 18, "temperature": 21},
+        {"power_percent": 0, "current_temperature": 21, "temperature": 19},
     )
-    hass.states.async_set("switch.boiler", "on")
-    hass.states.async_set("switch.circuit_1", "on")
-    hass.states.async_set("switch.gate_1", "on")
+    hass.states.async_set("switch.boiler", "off")
+    hass.states.async_set("switch.circuit_1", "off")
+    hass.states.async_set("switch.gate_1", "off")
 
     entry, coordinator = await _setup_entry(hass)
+    await hass.async_block_till_done()
 
-    switch = next(
-        state
-        for state in hass.states.async_all("switch")
-        if state.entity_id.endswith("_heat_request")
+    # The name follows the role, and so does the entity id of a fresh install.
+    entity = hass.data["entity_components"]["switch"].get_entity(
+        "switch.living_room_virtual_heater"
     )
-    assert switch.attributes["used_as_request_source"] is False
-    assert switch.attributes["request_source"] == "climate.living"
+    assert entity.name == "Virtual heater"
+    assert entity.extra_state_attributes["role"] == "actuator"
+    assert entity.extra_state_attributes["read_as_request"] is False
+    assert entity.extra_state_attributes["request_source"] == "climate.living"
 
-    # The decision still comes from the thermostat, whatever the switch says.
+    # Cycling the actuator must not turn into a demand: the thermostat says no.
+    await entity.async_turn_on()
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert entity.state == "on"
+    assert coordinator.data.rooms["living"].demand is False
+    assert coordinator.data.boiler.desired_on is False
+
+
+async def test_room_switch_is_the_request_without_a_thermostat(hass):
+    """Without a thermostat the room's switch is read, and named for it."""
+
+    options = _options()
+    options["rooms"][0]["request_source"] = "switch"
+    options["rooms"][0]["request_entity_id"] = ""
+
+    hass.states.async_set("switch.boiler", "off")
+    hass.states.async_set("switch.circuit_1", "off")
+    hass.states.async_set("switch.gate_1", "off")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"system_name": "Home"}, options=options
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+
+    entity = hass.data["entity_components"]["switch"].get_entity(
+        "switch.living_room_heat_request"
+    )
+    assert entity.name == "Heat request"
+    assert entity.extra_state_attributes["role"] == "request source"
+    assert entity.extra_state_attributes["read_as_request"] is True
+
+    await entity.async_turn_on()
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
     assert coordinator.data.rooms["living"].demand is True

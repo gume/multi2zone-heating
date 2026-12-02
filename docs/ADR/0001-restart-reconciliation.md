@@ -106,9 +106,12 @@ and `MANAGED` mode is not expected to be used there.
    be configured with `request_entity_id` pointing at the VTherm `climate` and
    `request_kind: climate`, so demand reflects VTherm's restored state. The
    internal heat-request switch stays available as the actuator VTherm drives,
-   but it is not a second input: `coordinator._request` returns the request
-   entity when one is configured and never looks at the switch, so the two links
-   are alternatives rather than a pair and wiring both is redundant. Path B —
+   but it is not a second input: `coordinator._request` reads the request entity
+   and never the switch, so a room has one answer. Since 0.3.0 the room's
+   `request_source` makes that a choice in the form, the switch's name follows
+   its role (`Virtual heater` when it is only an actuator, `Heat request` when it
+   is the source), and choosing the switch clears any thermostat from the room so
+   nothing stale can be read. Path B —
    the switch alone, for a thermostat that publishes no percentage — remains
    supported and is the case the `heat_request_known` fallback below belongs to:
    `heat_request` is marked *unknown until first written by VTherm*, which

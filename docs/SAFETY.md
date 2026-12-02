@@ -74,7 +74,7 @@ Only entities the user explicitly bound in the config entry:
 | Circuit switch (one per managed circuit) | When demand, preheat, or managed overrun requires it |
 | Room gate switch/valve | Only if gates are configured. The gate path exists in code, but no gate is configured in the reference installation and it is not validated against hardware; a faulted gate is assumed open (§4) |
 | Room inhibition switch | Reflects inhibit state, read by VTherm |
-| Room heat-request switch | Written by VTherm, not by the engine — it is the demand source |
+| Room heat-request switch | Written by the thermostat or by hand, not by the engine. It is the request source only when the room has no climate source; otherwise it is a passive actuator the thermostat cycles |
 
 It never writes: the mixer, pump relays owned by another controller, DHW,
 setpoints, or anything not bound in the entry.
@@ -156,7 +156,7 @@ three pumps running and `house_state = heating`:
 |---|---|
 | +0.00 s | Referenced entities go `unavailable` |
 | +0.00 s | `house_state` → `fault` (first pass ran with no plant data) |
-| +0.00 s | Room heat-request switch recreated as **off** (in-memory state) |
+| +0.00 s | Room heat-request switch: **off** when it is the request source (a request must start clean), restored from the registry when it is only an actuator |
 | +0.50 s | Circuit switches `unknown` |
 | +1.10 s | Circuit switches and pump feedback back from MQTT |
 | +2.83 s | VTherm re-asserts the heat-request switch |

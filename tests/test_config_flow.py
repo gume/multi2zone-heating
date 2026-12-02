@@ -111,14 +111,21 @@ async def test_options_flow_adds_boiler_circuit_and_room(hass):
         {
             "name": "Living room",
             "circuit_id": "circuit_1",
+            "request_source": "climate",
+            "delivery_timeout": 300,
+            "enabled_by_default": True,
+            "inhibit_backend": "switch",
+        },
+    )
+    assert result["step_id"] == "room_thermostat"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
             "request_entity_id": "climate.living",
             "request_kind": "climate",
             "request_attribute": "",
             "request_threshold": 0,
             "request_invert": False,
-            "delivery_timeout": 300,
-            "enabled_by_default": True,
-            "inhibit_backend": "switch",
         },
     )
     assert result["type"] is FlowResultType.FORM
@@ -414,3 +421,110 @@ def test_home_assistant_extracts_the_labels_from_our_file():
         built["multi2zone_heating"]["boiler_mode"]["options"]["external"]
         == "Managed by another controller (observed only)"
     )
+
+
+async def _room_form(hass, entry):
+    """Walk the options flow to the room form and return the flow result."""
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "rooms"}
+    )
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], {"choice": "add"}
+    )
+
+
+def _entry_with_circuit(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={"system_name": "Home"},
+        options={
+            "boiler": {"name": "Boiler", "mode": "managed"},
+            "circuits": [{"id": "circuit_1", "name": "Circuit 1", "mode": "managed"}],
+            "rooms": [],
+        },
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def test_room_source_climate_asks_for_the_thermostat(hass):
+    """Choosing a climate leads to the thermostat step, and it is required."""
+
+    entry = _entry_with_circuit(hass)
+
+    result = await _room_form(hass, entry)
+    assert result["step_id"] == "room_form"
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "name": "Living room",
+            "circuit_id": "circuit_1",
+            "request_source": "climate",
+            "delivery_timeout": 300,
+            "enabled_by_default": True,
+            "inhibit_backend": "switch",
+        },
+    )
+    assert result["step_id"] == "room_thermostat"
+    assert entry.options["rooms"] == []
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "request_entity_id": "climate.living",
+            "request_kind": "climate",
+            "request_attribute": "",
+            "request_threshold": 0,
+            "request_invert": False,
+        },
+    )
+    assert result["step_id"] == "rooms"
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"choice": "back"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "done"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+    room = entry.options["rooms"][0]
+    assert room["request_source"] == "climate"
+    assert room["request_entity_id"] == "climate.living"
+    assert room["request_kind"] == "climate"
+
+
+async def test_room_source_switch_skips_the_thermostat(hass):
+    """Choosing the switch asks nothing else and leaves no thermostat behind."""
+
+    entry = _entry_with_circuit(hass)
+
+    result = await _room_form(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "name": "Living room",
+            "circuit_id": "circuit_1",
+            "request_source": "switch",
+            "delivery_timeout": 300,
+            "enabled_by_default": True,
+            "inhibit_backend": "switch",
+        },
+    )
+    assert result["step_id"] == "rooms"
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"choice": "back"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "done"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+    room = entry.options["rooms"][0]
+    assert room["request_source"] == "switch"
+    assert room["request_entity_id"] == ""
+    assert room["request_kind"] == "switch"

@@ -49,6 +49,7 @@ from .const import (
     CONF_REQUEST_ENTITY,
     CONF_REQUEST_INVERT,
     CONF_REQUEST_KIND,
+    CONF_REQUEST_SOURCE,
     CONF_REQUEST_THRESHOLD,
     CONF_RESPONSE_TIMEOUT,
     CONF_RETRY_COUNT,
@@ -176,14 +177,22 @@ def parse_system(entry: ConfigEntry) -> SystemConfig:
             # of creating a silently broken system.
             continue
 
-        # A room without an external request source is driven by its own
-        # heat-request switch: the switch a thermostat operates.
-        request_entity_id = merged.get(CONF_REQUEST_ENTITY) or None
-        request_kind = (
-            RequestSourceKind(merged.get(CONF_REQUEST_KIND, "climate"))
-            if request_entity_id
-            else RequestSourceKind.SWITCH
+        # One request source per room: either an external thermostat or the
+        # room's own heat-request switch.  Whichever is configured, the other
+        # is not consulted, so a room never has two answers.
+        request_source = merged.get(CONF_REQUEST_SOURCE) or (
+            "climate" if merged.get(CONF_REQUEST_ENTITY) else "switch"
         )
+        if request_source == "switch":
+            request_entity_id = None
+            request_kind = RequestSourceKind.SWITCH
+        else:
+            request_entity_id = merged.get(CONF_REQUEST_ENTITY) or None
+            request_kind = (
+                RequestSourceKind(merged.get(CONF_REQUEST_KIND, "climate"))
+                if request_entity_id
+                else RequestSourceKind.SWITCH
+            )
 
         gates: list[GateConfig] = []
         used_gates: set[str] = set()

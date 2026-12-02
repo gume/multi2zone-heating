@@ -55,11 +55,11 @@ Create the system, then open **Configure** to add:
 2. **Circuits** — managed circuits need a switch entity; external circuits need
    a state entity and are display-only.  Per circuit: overrun mode and times,
    preheat time, optional feedback/fault/ready entities.
-3. **Rooms** — circuit, request entity and kind, delivery timeout, enable
-   default, inhibition backend.  Request kinds: `climate`, `switch`,
-   `binary_sensor`, `input_boolean`, `valve`.  Leave the request entity empty to
-   drive the room from its own `switch.<room>_heat_request`, which is what a
-   VTherm operates.
+3. **Rooms** — circuit, where the heat request comes from, delivery timeout,
+   enable default, inhibition backend.  A room asks in exactly one way: a climate
+   entity (the next step asks for it, and for how to read it) or its own
+   `switch.<room>_heat_request`.  With a climate the switch is created too, as a
+   `Virtual heater` the thermostat cycles, and nothing reads it.
 4. **Gates** — optional per-room heat blockers.  A gate is a `switch`, `valve`
    or `input_boolean`; an optional feedback entity improves fault detection.
 5. **Timings** and **keep-alive**.
@@ -135,11 +135,13 @@ events.
 VTherm is the room controller; this integration aggregates its demand into
 circuits and the boiler and decides when a room must be inhibited.
 
-- Each room exposes `switch.<room>_heat_request`.  It is the room's heat demand:
-  `on` asks for heat.  Point VTherm's own switch at it (VTherm underlyer type
-  `switch`, heater switch = this entity).  When the room has no external request
-  entity in its configuration, this switch *is* the request source, so VTherm's
-  demand reaches the engine directly with no extra wiring.
+- Each room exposes `switch.<room>_heat_request`, in one of two roles.
+  When the room's heat request comes from a climate entity, this switch is a
+  `Virtual heater`: VTherm needs a switch to cycle, so point VTherm's heater at
+  it, but the integration reads the thermostat's own demand instead.  When the
+  room's heat request comes from the switch, this switch *is* the request: `on`
+  asks for heat and nothing else is consulted.  The `role` attribute says which,
+  and the name follows it.
 - `switch.<room>_heating` stays a plain user enable.  It is not a thermostat
   output: a thermostat that writes it would be turning the room off rather than
   asking for heat.
@@ -176,7 +178,8 @@ System:
 Room:
 
 - `switch.<room>_heating` (enable)
-- `switch.<room>_heat_request` (heat demand the room thermostat operates)
+- `switch.<room>_heat_request` (the heat request, or the virtual heater the
+  thermostat cycles — see `role`)
 - `switch.<room>_inhibition` (VTherm inhibition output / manual override)
 - `binary_sensor.<room>_demand`
 - `binary_sensor.<room>_heating_active`
