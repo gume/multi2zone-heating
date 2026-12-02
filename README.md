@@ -224,9 +224,12 @@ without any configuration.
 
 The mark is drawn in [`docs/logo.svg`](docs/logo.svg): a hand-drawn orange disk
 with a house painted on it in white, and inside the house a snowflake on the
-left of a diagonal slash and a flame on the right. The disk is `#c66d31` on
-light backgrounds and `#d08756` on dark; the house, snowflake and flame stay
-white in both.
+left of a diagonal slash and a flame on the right. The full lockup with the
+wordmark is [`docs/logo-lockup.svg`](docs/logo-lockup.svg); the four PNGs in
+`brand/` are rendered from those two sources (`rsvg-convert`), with the dark
+variants recolouring `#c66d31` to `#d08756`. The disk is `#c66d31` on light
+backgrounds and `#d08756` on dark; the house, snowflake and flame stay white
+in both.
 
 The wordmark is the `Home` / `NET` lettering from the HomeNet firmware logo,
 corner-smoothed, in the same orange as the disk (`#c66d31` light, `#d08756`
