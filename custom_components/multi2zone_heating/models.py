@@ -194,8 +194,12 @@ class BoilerConfig:
 
 @dataclass(frozen=True)
 class Timings:
-    demand_debounce: float = 30.0
-    demand_hold: float = 120.0
+    # A plant filter, not a thermostat emulation.  The thermostat's cycle is
+    # unknown and changes with tuning, so these must stay far below the shortest
+    # phase a thermostat produces: anything longer stretches the duty cycle and
+    # delivers more heat than was asked for.
+    demand_debounce: float = 5.0
+    demand_hold: float = 30.0
     gate_command_timeout: float = 5.0
     command_timeout: float = 5.0
     retry_count: int = 3

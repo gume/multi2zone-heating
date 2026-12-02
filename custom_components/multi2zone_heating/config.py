@@ -241,9 +241,9 @@ def parse_system(entry: ConfigEntry) -> SystemConfig:
     timings_data = {**DEFAULT_TIMINGS, **(data.get(CONF_TIMINGS) or {})}
     timings = Timings(
         demand_debounce=_as_float(
-            timings_data.get(CONF_DEMAND_DEBOUNCE), 30.0
+            timings_data.get(CONF_DEMAND_DEBOUNCE), 5.0
         ),
-        demand_hold=_as_float(timings_data.get(CONF_DEMAND_HOLD), 120.0),
+        demand_hold=_as_float(timings_data.get(CONF_DEMAND_HOLD), 30.0),
         gate_command_timeout=_as_float(
             timings_data.get(CONF_GATE_COMMAND_TIMEOUT), 5.0
         ),

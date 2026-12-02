@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "multi2zone_heating"
 NAME = "Multi2Zone Heating"
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 
 CONF_SYSTEM_NAME = "system_name"
 CONF_BOILER = "boiler"
@@ -54,8 +54,8 @@ CONF_KEEP_ALIVE_TARGETS = "keep_alive_targets"
 CONF_AUTOMATION_ENABLED = "automation_enabled"
 
 DEFAULT_TIMINGS = {
-    CONF_DEMAND_DEBOUNCE: 30.0,
-    CONF_DEMAND_HOLD: 120.0,
+    CONF_DEMAND_DEBOUNCE: 5.0,
+    CONF_DEMAND_HOLD: 30.0,
     CONF_GATE_COMMAND_TIMEOUT: 5.0,
     CONF_COMMAND_TIMEOUT: 5.0,
     CONF_RETRY_COUNT: 3,

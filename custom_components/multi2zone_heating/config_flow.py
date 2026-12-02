@@ -681,10 +681,10 @@ class Multi2ZoneOptionsFlow(config_entries.OptionsFlow):
             {
                 vol.Optional(
                     CONF_DEMAND_DEBOUNCE,
-                    default=timings.get(CONF_DEMAND_DEBOUNCE, 30),
+                    default=timings.get(CONF_DEMAND_DEBOUNCE, 5),
                 ): _number(0, 3600, 5),
                 vol.Optional(
-                    CONF_DEMAND_HOLD, default=timings.get(CONF_DEMAND_HOLD, 120)
+                    CONF_DEMAND_HOLD, default=timings.get(CONF_DEMAND_HOLD, 30)
                 ): _number(0, 3600, 5),
                 vol.Optional(
                     CONF_GATE_COMMAND_TIMEOUT,

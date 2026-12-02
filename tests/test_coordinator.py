@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 
 import pytest
@@ -772,3 +773,70 @@ async def test_room_switch_is_the_request_without_a_thermostat(hass):
     await coordinator.async_refresh()
     await hass.async_block_till_done()
     assert coordinator.data.rooms["living"].demand is True
+
+
+async def test_long_hold_on_a_switch_fed_room_warns(hass, caplog):
+    """A hold wider than a thermostat's cycle changes what the plant delivers."""
+
+    options = _options()
+    options["rooms"][0].pop("request_entity_id")
+    options["timings"]["demand_hold"] = 120
+    options["timings"]["demand_debounce"] = 30
+
+    hass.states.async_set("switch.boiler", "off")
+    hass.states.async_set("switch.circuit_1", "off")
+    hass.states.async_set("switch.gate_1", "off")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"system_name": "Home"}, options=options
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    warnings = [
+        record.getMessage()
+        for record in caplog.records
+        if record.levelno >= logging.WARNING
+    ]
+    assert any("duty cycle" in message for message in warnings)
+
+
+async def test_long_hold_on_a_thermostat_fed_room_is_silent(hass, caplog):
+    """A level from a thermostat does not drop between cycles, so nothing to warn."""
+
+    options = _options()
+    options["timings"]["demand_hold"] = 120
+
+    hass.states.async_set(
+        "climate.living",
+        "heat",
+        {"power_percent": 32, "current_temperature": 19, "temperature": 21},
+    )
+    hass.states.async_set("switch.boiler", "on")
+    hass.states.async_set("switch.circuit_1", "on")
+    hass.states.async_set("switch.gate_1", "on")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"system_name": "Home"}, options=options
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    warnings = [
+        record.getMessage()
+        for record in caplog.records
+        if record.levelno >= logging.WARNING
+    ]
+    assert not any("duty cycle" in message for message in warnings)
+
+
+def test_demand_filter_defaults_stay_short():
+    """The defaults must not be able to distort a five-minute cycle."""
+
+    from custom_components.multi2zone_heating.models import Timings
+
+    timings = Timings()
+    assert timings.demand_debounce == 5.0
+    assert timings.demand_hold == 30.0

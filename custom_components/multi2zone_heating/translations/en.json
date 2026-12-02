@@ -155,8 +155,8 @@
           "reconcile_interval": "Reconcile interval (s)"
         },
         "data_description": {
-          "demand_debounce": "Ignore requests shorter than this.",
-          "demand_hold": "Keep demand after the request drops for this long.",
+          "demand_debounce": "Ignore requests shorter than this. It delays every start, so keep it far below the shortest phase your thermostat produces.",
+          "demand_hold": "Keep demand after the request drops for this long. It stretches every stop. A room fed from its own switch hands the plant that switch's duty cycle, so a long hold makes the plant deliver more heat than was asked for.",
           "command_timeout": "Wait this long for a switch to acknowledge a command.",
           "retry_count": "How many times to retry a command that was not acknowledged.",
           "recovery_time": "How long a device must behave before a latched fault clears.",

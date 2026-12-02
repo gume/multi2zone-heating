@@ -219,10 +219,18 @@ The chain per room is:
 - the room is enabled, and the automation switch is on;
 - the room is not inhibited, and its path is healthy (boiler ready, circuit and
   probes readable);
-- the **rising edge is delayed** by `demand_debounce` (30 s), so a thermostat
+- the **rising edge is delayed** by `demand_debounce` (5 s), so a thermostat
   that blips does not start the plant;
-- the **falling edge is held** for `demand_hold` (120 s), so a room that stops
+- the **falling edge is held** for `demand_hold` (30 s), so a room that stops
   asking for a moment does not stop the boiler.
+
+Both are a plant filter, not a thermostat emulation, and they must stay far
+below the shortest phase your thermostat produces. A VTherm's cycle is its own
+business and changes when you re-tune it, so the integration cannot size these
+for you: a room fed from **its own switch** hands the plant that switch's duty
+cycle, and a hold longer than the off phase delivers more heat than the
+thermostat asked for. The integration warns at startup when a switch-fed room
+carries a `demand_hold` of 60 s or more, or a `demand_debounce` of 30 s or more.
 
 Both numbers are on the `Demand` entity as `demand_debounce`, `demand_hold` and
 `hold_remaining`, and the thermostat's own answer is there as `request`. So
@@ -238,8 +246,8 @@ modulation, the emitter does.
 ## 6. Timings
 
 ```
-demand_debounce: 30
-demand_hold: 120
+demand_debounce: 5
+demand_hold: 30
 command_timeout: 30
 retry_count: 3
 recovery_time: 60

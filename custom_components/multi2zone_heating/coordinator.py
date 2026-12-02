@@ -140,6 +140,8 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
             return
         self._started = True
 
+        self._warn_filter_vs_duty_cycle()
+
         entities = self._referenced_entities()
         if entities:
             self._unsubscribers.append(
@@ -154,6 +156,37 @@ class Multi2ZoneCoordinator(DataUpdateCoordinator[SystemDecision]):
                 self._async_keep_alive,
                 timedelta(seconds=max(10, self.options.keep_alive_interval)),
             )
+
+    def _warn_filter_vs_duty_cycle(self) -> None:
+        """Say when the demand filter is long enough to change the duty cycle.
+
+        A room that reads its request from its own switch hands the plant that
+        switch's duty cycle.  Holding the falling edge for longer than the
+        cycle's off phase, or delaying the rising edge past its on phase, makes
+        the plant deliver more heat than the thermostat asked for.  The cycle
+        length is the thermostat's business and changes with tuning, so this is
+        a warning, not a rule.
+        """
+
+        timings = self.config.timings
+        switch_rooms = [
+            room.id for room in self.config.rooms if room.request_entity_id is None
+        ]
+        if not switch_rooms:
+            return
+        if timings.demand_hold < 60 and timings.demand_debounce < 30:
+            return
+        _LOGGER.warning(
+            "demand_debounce=%.0fs and demand_hold=%.0fs apply to %s, which read "
+            "their heat request from a switch: that switch is their duty cycle, "
+            "so a long hold stretches every off phase and a long debounce delays "
+            "every on phase. The plant then delivers more heat than the "
+            "thermostats asked for. Keep both well below the shortest phase your "
+            "thermostat produces",
+            timings.demand_debounce,
+            timings.demand_hold,
+            ", ".join(sorted(switch_rooms)),
+        )
 
     async def async_shutdown(self) -> None:
         """Remove listeners and timers."""
