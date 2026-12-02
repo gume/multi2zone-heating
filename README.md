@@ -220,13 +220,17 @@ It reads the `multi2zone_heating/system` websocket command and subscribes to
 
 `custom_components/multi2zone_heating/brand/` carries `icon.png` (256x256),
 `logo.png` (512x256) and their `dark_` variants, which Home Assistant picks up
-without any configuration. The mark is a house outline around the manifold the
-card draws: orange supply, blue return, three loops.
+without any configuration.
 
-The wordmark is set in DejaVu Sans, the metric twin of the Verdana used in the
-`HomeNET Pumper` schematic title block. If you have the real logotype, replacing
-`logo.png` and `dark_logo.png` is enough; the icons carry no text on purpose,
-because nothing is legible at 32 px.
+The disk is the HomeNet blob from the HeatpumpsN firmware logo, reused as-is.
+Cut through it is a house, and inside the house a snowflake upper left and a
+flame lower right, split along the 1 to 7 o'clock diagonal with a small gap so
+the slash reads as real space. The cuts are transparent, not white paint, so
+they take the colour of whatever is behind the image. Fill is the integration
+orange: `#d2793a` on light backgrounds, `#e08a4a` on dark.
+
+The wordmark is `Home` over `NET` in Lato Semibold. The icons carry no text on
+purpose, because nothing is legible at 32 px.
 
 ## Development
 
