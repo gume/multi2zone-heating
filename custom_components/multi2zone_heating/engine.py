@@ -198,17 +198,21 @@ def evaluate(
             latch.demand_since = None
             debounced = False
 
+        # The hold runs from the last time the thermostat asked and kept asking
+        # past the debounce.  Anchoring it on the decision instead would re-arm
+        # the window on every pass - the engine runs every reconcile interval -
+        # and a single request would hold the plant on for ever.
         holding = (
             not debounced
             and room_input.enabled
             and path_healthy
-            and latch.last_demand_at is not None
-            and (now - latch.last_demand_at) < timings.demand_hold
+            and latch.last_request_at is not None
+            and (now - latch.last_request_at) < timings.demand_hold
         )
         demand = debounced or holding
 
-        if demand:
-            latch.last_demand_at = now
+        if debounced:
+            latch.last_request_at = now
 
         gate_decisions, gate_fault, gate_open_effective = _gate_decisions(
             room, room_input, demand, now

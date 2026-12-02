@@ -361,3 +361,49 @@ def test_no_delivery_latch_retries_when_nothing_is_demanded():
     cleared, _ = evaluate(config, state, make_inputs(config, now=180, request=False))
     assert cleared.rooms["r1"].inhibit is False
     assert cleared.rooms["r1"].inhibit_reason is InhibitReason.NONE
+
+
+def test_hold_expires_while_the_engine_keeps_refreshing():
+    """A hold must end even when the engine runs faster than the window.
+
+    The coordinator reconciles every 30 s by default, and any state change
+    triggers another pass.  A hold anchored on the decision instead of on the
+    request re-arms itself on every pass, so one request held the plant on for
+    ever: that is the "demand on, request off, nine minutes" report.
+    """
+
+    config = make_system(timings=make_timings(demand_hold=60, demand_debounce=0))
+    state = initial_state()
+
+    decision, state = evaluate(config, state, make_inputs(config, now=100))
+    assert decision.rooms["r1"].demand is True
+
+    seen: list[tuple[float, bool]] = []
+    for step in range(1, 13):
+        now = 100 + step * 25
+        decision, state = evaluate(
+            config, state, make_inputs(config, now=now, request=False)
+        )
+        seen.append((now, decision.rooms["r1"].demand))
+
+    assert seen[0] == (125, True)  # inside the 60 s window
+    assert seen[1] == (150, True)  # 50 s, still inside
+    assert all(demand is False for now, demand in seen if now - 100 >= 60)
+
+
+def test_a_blip_shorter_than_the_debounce_never_holds():
+    """Ignoring a short request must not turn it into a long hold."""
+
+    config = make_system(timings=make_timings(demand_hold=60, demand_debounce=10))
+    state = initial_state()
+
+    first, state = evaluate(config, state, make_inputs(config, now=100))
+    assert first.rooms["r1"].demand is False
+
+    second, state = evaluate(
+        config, state, make_inputs(config, now=105, request=False)
+    )
+    assert second.rooms["r1"].demand is False
+
+    third, _ = evaluate(config, state, make_inputs(config, now=115, request=False))
+    assert third.rooms["r1"].demand is False

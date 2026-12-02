@@ -350,7 +350,10 @@ class RoomLatch:
     last_heating_at: float | None = None
     gate_fault_since: float | None = None
     demand_since: float | None = None
-    last_demand_at: float | None = None
+    # when the thermostat last asked, and kept asking past the debounce.  The
+    # hold runs from here, never from the last decision, which would re-arm it
+    # on every pass.
+    last_request_at: float | None = None
 
 
 @dataclass

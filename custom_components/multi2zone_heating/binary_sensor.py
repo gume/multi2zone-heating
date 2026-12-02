@@ -78,8 +78,8 @@ class RoomDemandBinarySensor(RoomEntity, BinarySensorEntity):
         timings = self.coordinator.config.timings
         latch = self.coordinator.state.rooms.get(self.room_id)
         hold_remaining = 0.0
-        if latch is not None and latch.last_demand_at is not None:
-            held = timings.demand_hold - (time.monotonic() - latch.last_demand_at)
+        if latch is not None and latch.last_request_at is not None:
+            held = timings.demand_hold - (time.monotonic() - latch.last_request_at)
             hold_remaining = round(max(0.0, held), 1)
         return {
             "request": decision.request,

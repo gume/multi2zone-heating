@@ -232,8 +232,11 @@ cycle, and a hold longer than the off phase delivers more heat than the
 thermostat asked for. The integration warns at startup when a switch-fed room
 carries a `demand_hold` of 60 s or more, or a `demand_debounce` of 30 s or more.
 
-Both numbers are on the `Demand` entity as `demand_debounce`, `demand_hold` and
-`hold_remaining`, and the thermostat's own answer is there as `request`. So
+The hold is measured from the last time the thermostat **asked** and kept
+asking, not from the last time the plant acted, so it expires even while the
+coordinator keeps refreshing. Both numbers are on the `Demand` entity as
+`demand_debounce`, `demand_hold` and `hold_remaining`, and the thermostat's own
+answer is there as `request`. So
 `Demand: on` with `request: false` means the hold has not expired yet — not a
 disagreement.
 
