@@ -26,6 +26,13 @@ def _system_payload(hass: HomeAssistant, entry_id: str, coordinator) -> dict:
     def eid(platform: str, unique_id: str) -> str | None:
         return _entity_id(registry, platform, unique_id)
 
+    def device_of(platform: str, unique_id: str) -> str | None:
+        """The device an entity belongs to, so the card can link to it."""
+
+        entity_id = eid(platform, unique_id)
+        entry = registry.async_get(entity_id) if entity_id else None
+        return entry.device_id if entry is not None else None
+
     def state_of(entity_id: str | None) -> str | None:
         if not entity_id:
             return None
@@ -41,6 +48,11 @@ def _system_payload(hass: HomeAssistant, entry_id: str, coordinator) -> dict:
                 "id": room.id,
                 "name": room.name,
                 "circuit_id": room.circuit_id,
+                "device_id": device_of("sensor", f"{prefix}_state"),
+                # The room's thermostat is also its thermometer, and it is the
+                # only temperature source the integration itself knows about.
+                "request_entity_id": room.request_entity_id,
+                "request_kind": room.request_kind.value,
                 "enabled": coordinator.room_enabled.get(room.id, False),
                 "state": room_decision.state.value if room_decision else None,
                 "request": room_decision.request if room_decision else None,
@@ -94,6 +106,7 @@ def _system_payload(hass: HomeAssistant, entry_id: str, coordinator) -> dict:
                 "id": circuit.id,
                 "name": circuit.name,
                 "mode": circuit.mode.value,
+                "device_id": device_of("sensor", f"{prefix}_state"),
                 "switch_entity_id": circuit.switch_entity_id,
                 "demand": circuit_decision.demand if circuit_decision else None,
                 "desired_on": circuit_decision.desired_on if circuit_decision else None,
@@ -126,6 +139,7 @@ def _system_payload(hass: HomeAssistant, entry_id: str, coordinator) -> dict:
             {
                 "id": circuit.id,
                 "name": circuit.name,
+                "device_id": device_of("sensor", f"{prefix}_state"),
                 "on": circuit_decision.on if circuit_decision else None,
                 "available": circuit_decision.available if circuit_decision else None,
                 "state": circuit_decision.state.value if circuit_decision else None,
@@ -155,6 +169,7 @@ def _system_payload(hass: HomeAssistant, entry_id: str, coordinator) -> dict:
     return {
         "entry_id": entry_id,
         "name": config.name,
+        "device_id": device_of("sensor", f"{entry_id}_state"),
         "system_state": decision.state.value if decision else None,
         "boiler": serialize(decision.boiler) if decision else None,
         "parity_reasons": (

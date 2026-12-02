@@ -1,4 +1,11 @@
-"""Binary sensors exposed by Multi2Zone Heating."""
+"""Binary sensors exposed by Multi2Zone Heating.
+
+A problem binary sensor shows ``OK`` while it is off, so every entity here is
+named after the check it performs rather than after the fault it reports:
+``Gate check: OK`` says the gate is fine, where ``Gate fault: OK`` reads as
+though the gate has a fault.  The device classes, and what each sensor means
+when it is on, are unchanged.
+"""
 
 from __future__ import annotations
 
@@ -112,7 +119,7 @@ class RoomHeatWithoutDemandBinarySensor(RoomEntity, BinarySensorEntity):
 
     def __init__(self, coordinator, room_id):
         super().__init__(
-            coordinator, room_id, "heat_without_demand", "Heat without demand"
+            coordinator, room_id, "heat_without_demand", "Heat matches demand"
         )
 
     @property
@@ -157,7 +164,7 @@ class RoomGateFaultBinarySensor(RoomEntity, BinarySensorEntity):
     _attr_icon = "mdi:gate-alert"
 
     def __init__(self, coordinator, room_id):
-        super().__init__(coordinator, room_id, "gate_fault", "Gate fault")
+        super().__init__(coordinator, room_id, "gate_fault", "Gate check")
 
     @property
     def is_on(self) -> bool:
@@ -232,7 +239,7 @@ class BoilerInhibitedBinarySensor(Multi2ZoneEntity, BinarySensorEntity):
     _attr_icon = "mdi:boiler-off"
 
     def __init__(self, coordinator):
-        super().__init__(coordinator, "boiler_inhibited", "Boiler inhibited")
+        super().__init__(coordinator, "boiler_inhibited", "Boiler inhibition")
 
     @property
     def is_on(self) -> bool:
@@ -257,7 +264,7 @@ class UnexpectedBoilerBinarySensor(Multi2ZoneEntity, BinarySensorEntity):
     _attr_icon = "mdi:alert"
 
     def __init__(self, coordinator):
-        super().__init__(coordinator, "unexpected_boiler", "Boiler on without demand")
+        super().__init__(coordinator, "unexpected_boiler", "Boiler follows demand")
 
     @property
     def is_on(self) -> bool:
@@ -269,7 +276,7 @@ class SystemParityBinarySensor(Multi2ZoneEntity, BinarySensorEntity):
     _attr_icon = "mdi:scale-unbalanced"
 
     def __init__(self, coordinator):
-        super().__init__(coordinator, "parity", "Parity problem")
+        super().__init__(coordinator, "parity", "Parity check")
 
     @property
     def is_on(self) -> bool:

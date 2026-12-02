@@ -168,9 +168,9 @@ System:
   where you left it instead of running the system once to find out
 - `switch.<system>_keep_alive`
 - `number.<system>_keep_alive_interval`
-- `binary_sensor.<system>_boiler_inhibited`
-- `binary_sensor.<system>_unexpected_boiler`
-- `binary_sensor.<system>_parity`
+- `binary_sensor.<system>_boiler_inhibition`
+- `binary_sensor.<system>_boiler_follows_demand`
+- `binary_sensor.<system>_parity_check`
 - `sensor.<system>_state`
 - `sensor.<system>_boiler_state`
 - `sensor.<system>_boiler_inhibit_reason`
@@ -185,9 +185,9 @@ Room:
 - `switch.<room>_inhibition` (VTherm inhibition output / manual override)
 - `binary_sensor.<room>_demand`
 - `binary_sensor.<room>_heating_active`
-- `binary_sensor.<room>_heat_without_demand`
+- `binary_sensor.<room>_heat_matches_demand`
 - `binary_sensor.<room>_gate_open`
-- `binary_sensor.<room>_gate_fault`
+- `binary_sensor.<room>_gate_check`
 - `sensor.<room>_state`
 - `sensor.<room>_reason`
 
@@ -202,6 +202,12 @@ External circuit:
 
 - `binary_sensor.<external>_active`
 - `sensor.<external>_state`
+
+A problem binary sensor reads `OK` while it is off, so each one is named after
+the check it performs and not after the fault it reports: `Gate check: OK`
+instead of the misleading `Gate fault: OK`.  The names were reworded in 0.3.6;
+an installation that already registered the entities keeps its old entity ids
+and only sees the new friendly names.
 
 ## Services
 

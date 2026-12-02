@@ -86,7 +86,7 @@ without demand or flow"; it does not mean "comfortable".
 
 | Failure | Behaviour | Assessment |
 |---|---|---|
-| Boiler ignores `ON` (MANAGED only) | `COMMAND_FAILED` inhibit after `response_timeout_seconds` (120 s default); `binary_sensor.house_boiler_inhibited` on; parity reports | Good |
+| Boiler ignores `ON` (MANAGED only) | `COMMAND_FAILED` inhibit after `response_timeout_seconds` (120 s default); `binary_sensor.house_boiler_inhibition` on; parity reports | Good |
 | Room request entity unavailable | `REQUEST_UNAVAILABLE` inhibit, demand drops | Good — fails cold |
 | Entity state `unknown` after a restart | No command is issued while the state is unknown or unavailable; the health pass reports the condition | Fixed in 0.2.0 |
 | Entity state unavailable | No command is issued; health `available=False`; boiler state `fault`; rooms inhibited; the reason names the entity | Fails quiet, and says so |
@@ -212,9 +212,9 @@ Entities worth alerting on (names as created on the system device):
 
 | Entity | Alert when | Meaning |
 |---|---|---|
-| `binary_sensor.house_parity_problem` | on for > 10 min | Command and plant disagree |
+| `binary_sensor.house_parity_check` | on for > 10 min | Command and plant disagree |
 | `sensor.house_parity_reasons` | contains `UNEXPECTED_BOILER` | Burner running with no demand |
-| `binary_sensor.house_boiler_inhibited` | on while rooms demand heat | Heat is wanted and cannot be delivered |
+| `binary_sensor.house_boiler_inhibition` | on while rooms demand heat | Heat is wanted and cannot be delivered |
 | `binary_sensor.house_boiler_on_without_demand` | on | Parity detail for the boiler |
 | `binary_sensor.<room>_demand` vs `_heating_active` | demand on, heating off for > `delivery_timeout` | Room is asking and getting nothing |
 | `binary_sensor.<circuit>_healthy` | off | Circuit entity missing, faulted or not following |

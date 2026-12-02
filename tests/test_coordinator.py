@@ -275,6 +275,15 @@ async def test_websocket_system_payload(hass, hass_ws_client):
     assert result["rooms"][0]["entities"]["demand"] == (
         "binary_sensor.living_room_demand"
     )
+    # The card links a room, a circuit and the system to their device pages,
+    # and reads the room's temperature from the thermostat it asks through.
+    assert result["device_id"]
+    assert result["rooms"][0]["device_id"]
+    assert result["circuits"][0]["device_id"]
+    assert result["rooms"][0]["device_id"] != result["device_id"]
+    assert result["circuits"][0]["device_id"] != result["device_id"]
+    assert result["rooms"][0]["request_entity_id"] == "climate.living"
+    assert result["rooms"][0]["request_kind"] == "climate"
     # The room's switch is not part of the payload: for a room with a
     # thermostat it is an actuator, and showing it next to the request invited
     # exactly the confusion it has no answer to.
