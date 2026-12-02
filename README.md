@@ -229,8 +229,9 @@ light backgrounds and `#d08756` on dark; the house, snowflake and flame stay
 white in both.
 
 The wordmark is the `Home` / `NET` lettering from the HomeNet firmware logo,
-corner-smoothed, set in `#45505c` on light and `#d7dee6` on dark. The icons
-carry no text on purpose, because nothing is legible at 32 px.
+corner-smoothed, in the same orange as the disk (`#c66d31` light, `#d08756`
+dark). The icons carry no text on purpose, because nothing is legible at
+32 px.
 
 ## Development
 
