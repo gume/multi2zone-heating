@@ -367,6 +367,18 @@ rooms:
       - climate.thermostat_aa_ac
 ```
 
+Notes on the shape of this block:
+
+- the keys under `rooms:` are the **integration's room ids** (or a room's name,
+  which the card also matches since 0.3.5). A key that matches nothing applies
+  nothing, and every reading it would have supplied stays a dash. The card
+  prints the ids the system actually reports, once per load, in the browser
+  console;
+- a `rooms:` block only decorates a room the integration already has, or one
+  declared under `circuits.<circuit>.rooms`. It cannot invent a room;
+- an emitter draws a dash until the room has an `emitter:` entity. Without one,
+  the emitter box is still drawn, as a radiator with no reading.
+
 Notes on your entities:
 
 - the mixer's `target` key expects a target **position** (a fraction or a
